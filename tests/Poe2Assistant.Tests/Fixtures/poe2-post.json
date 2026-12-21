@@ -1,0 +1,182 @@
+{
+ "data": {
+  "content": {
+   "type": "doc",
+   "content": [
+    {
+     "type": "heading",
+     "attrs": {
+      "id": null,
+      "level": 2,
+      "textAlign": null
+     },
+     "content": [
+      {
+       "text": "1.0.0c Hotfix 4",
+       "type": "text"
+      }
+     ]
+    },
+    {
+     "type": "bulletList",
+     "content": [
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "attrs": {
+          "textAlign": null
+         },
+         "content": [
+          {
+           "text": "Fixed a bug where Cyclone would ignore chilled ground.",
+           "type": "text"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "attrs": {
+          "textAlign": null
+         },
+         "content": [
+          {
+           "text": "Fixed a bug where Cyclone would have some elements visually missing.",
+           "type": "text"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "attrs": {
+          "textAlign": null
+         },
+         "content": [
+          {
+           "text": "Fixed a bug where The Vermin Lord could get stuck when emerging.",
+           "type": "text"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "attrs": {
+          "textAlign": null
+         },
+         "content": [
+          {
+           "text": "Fixed a bug where the final Act 6 Boss fight was not granting Flask Charges between phases.",
+           "type": "text"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "attrs": {
+          "textAlign": null
+         },
+         "content": [
+          {
+           "text": "Fixed a bug where an ability would linger and still deal damage after visually disappearing in Phase 3 of the final Act 6 Boss fight.",
+           "type": "text"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "attrs": {
+          "textAlign": null
+         },
+         "content": [
+          {
+           "text": "The Unique Flask Cradle of Blood now cannot be used more than once per second. This will not be described on the Flask itself, the description will be updated when the next Restart patch occurs.",
+           "type": "text"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "attrs": {
+          "textAlign": null
+         },
+         "content": [
+          {
+           "text": "Fixed 3 client crashes.",
+           "type": "text"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "type": "listItem",
+       "content": [
+        {
+         "type": "paragraph",
+         "attrs": {
+          "textAlign": null
+         },
+         "content": [
+          {
+           "text": "Fixed an instance crash.",
+           "type": "text"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "paragraph",
+     "attrs": {
+      "textAlign": null
+     }
+    }
+   ]
+  },
+  "id": 15301,
+  "locale": "en_US",
+  "title": "1.0.0c Hotfix 4",
+  "createTime": "2026-12-18T01:42:22+00:00",
+  "pinned": false,
+  "slug": null,
+  "tags": [
+   {
+    "id": "patch-notes",
+    "title": "Patch Notes"
+   }
+  ]
+ }
+}

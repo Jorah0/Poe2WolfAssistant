@@ -1,0 +1,16 @@
+Item Class: Body Armours
+Rarity: Rare
+Doom Shell
+Advanced Silk Robe
+--------
+Energy Shield: 140
+--------
+Requirements:
+Level: 45
+Int: 80
+--------
+Item Level: 50
+--------
++30% to Fire Resistance
++40 to maximum Life
+12% increased Energy Shield

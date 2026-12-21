@@ -1,0 +1,17 @@
+{
+  "constants": {
+    "orbitRadii": [0, 82],
+    "orbitAnglesByOrbit": [[0], [0, 1.5707963267948966, 3.141592653589793, 4.71238898038469]]
+  },
+  "groups": [
+    { "x": 100, "y": 200, "orbits": [0, 1], "nodes": [1, 2, 3] },
+    null
+  ],
+  "nodes": {
+    "1": { "name": "Centre", "stats": [], "group": 1, "orbit": 0, "orbitIndex": 0, "connections": [ { "id": 2, "orbit": 0 } ] },
+    "2": { "name": "East", "stats": [], "group": 1, "orbit": 1, "orbitIndex": 1, "connections": [ { "id": 3, "orbit": 0 } ] },
+    "3": { "name": "South", "stats": [], "group": 1, "orbit": 1, "orbitIndex": 2, "connections": [] },
+    "4": { "name": "Nowhere", "stats": [], "connections": [] },
+    "5": { "name": "Bad group", "stats": [], "group": 2, "orbit": 0, "orbitIndex": 0, "connections": [] }
+  }
+}

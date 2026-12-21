@@ -1,0 +1,6 @@
+{"character":{"id":"abc123","name":"Kaelis Ünder","realm":"poe2","class":"Blood Mage","league":"Standard","level":47,"experience":123456,
+ "equipment":[
+  {"id":"i1","inventoryId":"BodyArmour","name":"Doom Shell","typeLine":"Advanced Silk Robe","baseType":"Advanced Silk Robe"},
+  {"id":"i2","inventoryId":"Ring","name":"","typeLine":"Sapphire Ring of Heat","baseType":"Sapphire Ring"},
+  {"id":"i3","inventoryId":"Weapon","name":"","typeLine":"Gnarled Wand","baseType":"Gnarled Wand"}],
+ "passives":{"hashes":[54447,4,16,30,11578],"specialisations":{}}}}

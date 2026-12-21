@@ -1,0 +1,3580 @@
+{
+ "data": [
+  {
+   "content": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 1,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "Content Update 1.0.0 — Path of Exile 2: Full Release",
+        "type": "text",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "attrs": {
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "With the launch of Full Release, character creation for the Early Access Leagues has closed. All of your characters and items obtained in Early Access can still be accessed, but we highly encourage you to take part in the new Conquerors of Wraeclast or Standard Leagues.",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 2,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "The Complete Six-Act Campaign",
+        "type": "text",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The full release update adds Acts 5 and 6, the final chapters in the Path of Exile 2 storyline. Return to an Oriath ravaged by countless disasters, make your way through the horrors that await and put an end to the Twilight Order and the Beast once and for all!",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "There are 24 distinct areas to explore in Acts 5 and 6 combined",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "18 new Unique Bosses and over 20 new Champion Rare encounters.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Added over 120 new base item types with new art in the style of Act 5 and 6",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Interludes have been removed. Content from the interludes has been moved elsewhere in the game.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "For more information check out ",
+            "type": "text"
+           },
+           {
+            "text": "pathofexile2.com/fullrelease",
+            "type": "text",
+            "marks": [
+             {
+              "type": "link",
+              "attrs": {
+               "rel": "noopener noreferrer nofollow",
+               "href": "https://pathofexile2.com/fullrelease",
+               "class": null,
+               "title": null,
+               "target": "_blank"
+              }
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 2,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "Conquerors of Wraeclast League",
+        "type": "text",
+        "marks": [
+         {
+          "type": "bold"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "In the Conquerors of Wraeclast Challenge League, join Varric and his mercenaries and conquer Wraeclast!",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Explore the new endgame storyline and prevent the awakening of the ancient Blood Lord. Rescue new allies, locate enemy fortifications, deploy your troops on the battlefield, and lead your army to victory.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Build your ranks by recruiting skilled warriors to stand against the enemy army. Each unit has its own strengths and weaknesses, so choose your troops carefully. Once the battle begins, support your army by pushing into the enemy's back line and taking down their strongest fighters!",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "In each area throughout the campaign you will find small caches of supplies. Kill the monsters guarding them, grab them, and return to Varric to make your next battle plan.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "As you progress through the Campaign, you'll discover over 70 new points of interest, offering opportunities to recruit troops and take on unique missions.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "In the endgame, join Varric in establishing a stronghold for your growing army. Choose between three factions, each with its own style of fortress and unique troops to recruit.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Conquer castles to uncover their treasury rooms. Alongside piles of gold and useful items, you'll often find a new type of crafting material that lets you reforge your gear, replacing unwanted modifiers with random fractured modifiers which are then locked onto the item even when doing other crafts.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Conquerors of Wraeclast also introduces a new real-time endgame system that lets you delegate your Atlas progression to your own commanders.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Assign your commander with troops and Waystones, and they'll send their army to clear maps and collect the rewards.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "That's not all, there's also a new global feature available to everyone who has completed the endgame storyline.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Team up with all the other players in your chosen faction to conquer Wraeclast! There are over 100 castles to siege across the league. Capture a castle from another faction to gain various benefits, including increased item rarity and access to special maps with rewarding modifiers. In addition, any castle held by your faction can serve as a launching point for exploring the Atlas.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The new Conquerors of Wraeclast challenge league includes a new set of challenges in Path of Exile 2. Earn pieces of the Lordsworn Armour Set when you complete 2, 4, 6, and 8 challenges in Conquerors of Wraeclast. These challenge rewards are only obtainable in this league.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "From the 1st challenge onwards and for every challenge after that, you will receive pieces of the Conquerors of Wraeclast Totem decoration to display in your hideout. The Totem Pole permanently showcases how many of the Conquerors of Wraeclast challenges you completed during the league.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "With 1.0.0, there are Standard, Hardcore and Solo Self-Found variations of the Conquerors of Wraeclast challenge league available. They have the same core mechanics and items, and you can create private league versions of these leagues.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Hardcore variations of Conquerors of Wraeclast are parented to their Standard Conquerors of Wraeclast equivalent, meaning if you die in Hardcore Conquerors of Wraeclast you can continue on in the Standard Conquerors of Wraeclast League.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "id": 683,
+   "locale": "en_US",
+   "title": "Content Update 1.0.0 — Path of Exile 2: Full Release",
+   "createTime": "2026-12-08T01:14:23+00:00",
+   "pinned": false,
+   "slug": null,
+   "tags": [
+    {
+     "id": "patch-notes",
+     "title": "Patch Notes"
+    }
+   ]
+  },
+  {
+   "content": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 1,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "1.0.0c Patch Notes",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 2,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "Conquerors of Wraeclast Changes",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Halved the Gold cost for recruiting and upgrading Troops in Endgame.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Added a cache at the end of every Endgame Conquerors Mission that rewards a good chunk of Gold exclusively to the Map Owner to make up for units lost during the battle.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Added \"Veteran\" and \"Elite\" troops that can be found at Recruitment Outposts on the Atlas. Veteran Units have 50% more Army Power, and Elites have 100% more.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Conquerors of Wraeclast Reforging currencies have been renamed to distinguish the difference in behaviours in Reforging currencies between Acts 2 and 3:",
+            "type": "text"
+           }
+          ]
+         },
+         {
+          "type": "bulletList",
+          "content": [
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Crimson Copper has been renamed to Sanguar Resin.",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Crimson Leather has been renamed to Sanguar Thread.",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Crimson Silver has been renamed to Sanguar Oil.",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "These have also received updated art.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Supplies are now revealed alongside other content in an Endgame Map when the boss is defeated and checkpoints are found.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Supplies chests now grant the full amount of supplies to all players up to the end of Act 5. Previously players who were not the owner of the area only received half of the supplies. Other areas still have this penalty.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Commanders can now get Verisium Alloys from completing Maps while using Expedition Tablets.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Conquerors Missions that require a Siege Weapon to attack now display this on their popups.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Added info alerts to the Commanders UI to indicate when you are out of Troops.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Adjusted the layout of buildings in Ezomyte's Last Bastion. This is just a display change.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Blood Marked Modifier that granted Physical Attack Damage Leeched as Life on Opening Blow now has a value of 30%, instead of 1%. ",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Sevira, Sovereign of Silas did not grant credit for The Reaper challenge when killed.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Speaking to Doryani in your Hideout will grant you the challenge of defeating Sevira for The Reaper Challenge, if you have previously defeated her. Alternatively you can use the chat-command /recheck_achievements to do so also.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug with party play in the Sevira, Sovereign of Silas boss fight where the Blood Ocean visuals could remain active.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug with party play in the Sevira, Sovereign of Silas boss fight where only one player at a time could progress to the next phase.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed bug where Sevira, Sovereign of Silas' Reliquary chest in The Sanguar Sanctuary would be deleted on respawn after death.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed an issue where some Conquerors Boss arenas would prevent party members from joining after the boss was started.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Ayon, Gemling Commander, would not drop her key when shattered.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Outlaw Convoy was unable to be completed.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where attempting to use the Mission and Recruitment UI while Varric is talking would instead skip dialogue.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where you could receive Conquerors notifications at the wrong time when playing in a party.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 2,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "New Endgame Maps",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "There were some significant problems with some new endgame maps, so they were removed temporarily by making the map device take you to an existing map instead. We are now enabling the following maps, all of which contain Endgame versions of bosses from Act 5:",
+            "type": "text"
+           }
+          ]
+         },
+         {
+          "type": "bulletList",
+          "content": [
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Cabaret",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Cloister",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Colony",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Domicile",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Ghetto",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Mausoleum",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Mezzanine",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Plaza",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Septic",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Wharf",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The following new Hideouts have also been enabled and can be found randomly on the Atlas:",
+            "type": "text"
+           }
+          ]
+         },
+         {
+          "type": "bulletList",
+          "content": [
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Estate Hideout",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Farmlands Hideout",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           },
+           {
+            "type": "listItem",
+            "content": [
+             {
+              "type": "paragraph",
+              "attrs": {
+               "textAlign": null
+              },
+              "content": [
+               {
+                "text": "Prison Hideout",
+                "type": "text"
+               }
+              ]
+             }
+            ]
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Other Map areas not mentioned above have been updated to currently available areas.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The rest of the new Act 5 and 6 Monsters can now be found in Endgame Maps.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 2,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "General Changes and Improvements",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Reenabled the ability to log into multiple accounts for couch co-op on PlayStation.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The second and third phases of the final Act 6 Boss fight have been rebalanced to in general be more challenging. This is also alongside recent hotfixes that fixed a drastic desync issue that was causing the boss in phase three to kill you with 'invisible damage' and we also addressed one of his main skills having no cooldown. There are many other improvements here to the quality and telegraphing of the fight that should overall make it feel more fair, even if more challenging.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Reduced the target tracking from Lumerius' triple pulse slam in the second phase of the fight. This is also alongside recent hotfixes that adjusted the targeting of the Cannon Fire and Beam Barrages to not persistently target exactly where you're standing and a number of damage reductions to various skills notably in the second phase of the fight.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Unstable Breaches can now spawn alongside Breach Hives in the same map.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Vulnerability Curse used by the Serpent Shaman monster has had the values adjusted to be more appropriate when applied to players. At Monster level 80 the Curse now applies -9,300 Total Armour instead of -42,000 Total Armour to players.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Assassin's Bloodstalker Skill will no longer choose very distant enemies as prey, unless there are no closer enemies.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Living Bomb, The Master's Reach Untether Skill, and Disciple of Varashta's Ruzhan's Brand Command Skill can all now be supported by Spell Cascade.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fire spells cast by your Demon Magus can now create spirits from Raging Spirits and Spirits of Solerai.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Atsak's Sight Unique Helmet now grants \"Ambushing Hits inflict Poison\" instead of \"Critical Hits Poison the enemy\".",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Igniferis Unique Amulet now has Recover 4 Life for every 0.5 Life Recovery per second from Regeneration every 4 seconds, after it was temporarily set to 1 Life for every 0.2 Life Recovery per second from Regeneration every 4 seconds in 1.0.0 Hotfix 5. This change affects existing items.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Quality on the Warmth Skill granted by the Igniferis Unique Amulet now grants Aura grants 0-10% increased speed of Recoup Effects (previously +0-0.03 Life Regeneration).",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Quality on Explosive Shots is now 0-20% more Reload Speed, previously 0-30% more Ignite Magnitude. ",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Quality on the Perfect Draw Skill, granted by the Makoto Unique Sword, is now 0-20% Increased Cooldown Recovery Rate (previously had nothing).",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Blazing Vortex, Tornado Shot and Tempest of the Snowy Peaks Tornados now have Returning Projectiles cannot be copied, following the change made in 1.0.0b.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Infusion Remnants that can be collected from any distance (such as those generated by Living Bomb, Orb of Storms, and Frost Bomb) now disappear if you move very far away from them.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Whispers of the Damned can now empower all attacks, including triggered attacks.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Attacks that do not deal damage will no longer be empowered by Warcries.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Desert Adept Notable Atlas Passive Skill no longer provides Rare Monsters in Desert Areas have doubled Effectiveness, or 20% increased Toughness of Monsters in Desert Areas. It now provides Rare Monster Packs in Desert Areas have a 15% increased chance to have an Additional Rare Monster, and Rare Monsters in Desert Areas have a 20% increased chance of Monster Modifiers.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Conduits of the Stormy Seas created by having the Deadly Current Passive allocated are now created more closely together, to avoid missing your intended target.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Doryani's cutscene after killing the Arbiter of Ash can be repeated after subsequent kills, in the case of players missing this Atlas node's completion.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Slightly reduced the size of The Vermin Lord's corpse to prevent it trapping you in The Cisterns in Rare situations. He's still a behemoth, don't worry.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Reshaping a Skill Gem with added Support Gem Sockets now warns you that its Socket count will be reduced to 2.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Updated the Ready Stance Keyword to clarify behaviour surrounding Blood and Sand Stance consumption for Skills.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Music from Act 5 and 6 is now available in the Hideout Music Player.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Various beasts summoned by Wisp related mechanics can no longer be collided with.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The boars summoned by Spirit of the Boar can no longer be collided with.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Kaimana no longer mysteriously misplaces all her jewellery after handing in the Shark Fin.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "When corrupted game files are detected on macOS, the game now offers to run PackCheck on the next launch to check and repair them.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Change Apply Currency action when using a controller has been changed to use Y/TRIANGLE instead of holding X/SQUARE.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Reduced the amount of camera movement in the World screen while playing with a controller.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Removed an unused Map Pin from Act 6.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 2,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "Bug Fixes",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Pathfinder's Path Seeker Passive Skill was not functioning. Players who currently have this Passive allocated will have their choice of starting point cleared and will have to select it again.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where you were able to use Skills with Life costs when Lich's Eternal Life was preventing you being able to actually pay the cost.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Volcano would channel slower than intended.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed an issue where Keeper of the Flame had approximately half the attack speed it should have.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Herald of Chayula's attack time was not calculated consistently.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Shroud's damage was able to reset its own cooldown if it killed an enemy. The temporary change preventing it from killing enemies or applying damaging ailments has been removed.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Blades of the Blackguard could not be supported by Area of Effect Gems.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Sand Disk-specific support gems could not support the Master at Arms' Sand of the Dunes Skill.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where some components of the skills granted by the Master at Arms' Lessons in War Ascendancy Passive Skill were not considered melee skills.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where attacks that are neither melee nor projectile would not benefit from the damage bonuses of Close Combat, Longshot, and Elemental Confluence Supports.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug that could cause game performance to degrade over time when using Blade Plunge.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Passives could skip being allocated on the Greatsword Notable Passive wheel. Existing characters with this connection will have their Passive Skill Tree reset.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Infusion Remnants that can be collected from any distance never expired.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where trying to pick up an Infusion Remnant while at maximum Infusions reset the corresponding Infusion buff's timer. The Remnant still remains available to be picked up once you are no longer at maximum Infusions.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where an Infusion buff's timer never decreased while the area contained a corresponding Infusion Remnant that could be collected from any distance.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where triggering Living Bomb as the targeted enemy died caused it to never explode.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Blood Mage's Exsanguinate Skill had an Intelligence requirement.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Siro, the Tortured Beast could not be tamed by Spirit Walkers with the Natural Order Ascendancy Passive Skill.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed an issue where your Cyclone could become visually desynced in party play.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a visual bug where Jagged Edge appeared to be able to exceed its maximum stack count if you were able to extract multiple impales in a single hit (although you did not actually gain any additional damage).",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Solerai's Radiance Unique Belt's Blazing Glare skill dealt the same amount of damage at all levels.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the aftershocks from the Fangs of Agnar Skill (found on the Agnar Unique Sword) would use the player's current rotation to determine their own.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Feral Keystone Passive Skill granted by various Unique Amulets did not impose the correct equipment restrictions.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Skewer could dash a long distance without a target.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Seething Metal's explosion effect was much larger than intended.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Ravenous Swarms could stack on top of each other.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Trinity was missing a description for its Quality bonus.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Banner visual effects would disappear after you moved far away and then back again.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Eviscerate did not describe its dual wielding behaviour. This is purely a descriptive change.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Perfect Dash radius and Dash width of Perfect Draw has incorrect values, causing the Perfect Dash area and visual effects to be mismatched.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Perfect Dash from Perfect Draw could not hit anything.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Ulvang, the Frost Claw's summoned wolves were hostile to the player when summoned as a Spectre. Bad dogs!",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the non-quest version of Kulemak's Invitation would be consumed before the quest version if a player had both in their inventory.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where you couldn't damage Vorana in some parts of her arena.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where you could get stuck in the boss arena in Sulphuric Caverns.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the initial outwards flame wave created by Odyg, the Watch Sergeant dealt no damage.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Forsaken Hulk's wheel slam could not be blocked or parried.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Filthy First-born's slam could not be blocked or parried.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Dam the River Atlas Master Option did not work on Spirits that have not Influenced any monsters.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed an issue that could cause some rooms in the Trial of the Sekhemas to be unable to be completed.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Map Modifier that Duplicates a number of Rare Monsters would break the fight at the end of the Raucous Menagerie, making the area impossible to complete.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Gulzal, the Living Furnace in Molten Vault was much tankier than intended.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where The Carnivorous Queen in Infested Barrens was spawning as a Normal monster rather than a Rare monster.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the gate in Cemetery of the Eternals could appear open but block the player in party play.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where players could sometimes become stuck in impassible terrain upon returning from the Wildwood.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the terrain in the Flotsam Map could be disconnected, causing the Map to be incompletable.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Boss checkpoint in the Arid Plains Map could fail to activate.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug in Noble Terraces where players could not enter the boss arena in a party.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where an Expedition Detonator could spawn in inaccessible terrain in the Stronghold Map.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where a Delirium Mirror in the Slick Map could not be interacted with.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where some currency chests could not be opened in the Estate of the High Templar and The Procession Hall.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where some Map areas became very bright after opening a Breach.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug preventing the Thunderstep Unique Boots from dropping.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Grip of Kulemak Unique Ring could still randomly gain a Volatility-related modifier.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the following Prospero's Coin Modifiers were not showing descriptions: Price of Power, Varashta's Intuition, Force of Will, The Lesser Harm.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Intricate Sigils Modifier on Prospero's Coins did not function correctly.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Far Shot and Point Blank Prospero Coins were named incorrectly.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Rage on Hit modifier on Pale Sovereign's Demand Jewel was not functional.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Slow potency of Debuffs on You and Bleed Duration on You modifiers on the Pale Sovereign's Demand Unique Jewel were positive values instead of negative.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed various descriptions and values that should have been positive values instead of negative values on the Pale Sovereign's Demand Unique Jewel.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the reduced Movement Speed Penalty Desecrated Modifiers were instead granting increased Movement Speed Penalty.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed an issue where some Ezomyte and Vaal Unique items did not have display text indicating they can be modified by Aldur's Legacy and Vaal Cultivation Orbs.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where some Essence types that stated they were usable on Martial Weapons could not be used on Traps.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Makoru was very eager to take you to the Verisium Crater.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Varric REALLY wanted you to go to the Kinfolk Bestiary in Act 4.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where The Hooded One was not able to Reshape Gems in non-town areas.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the World Map UI no longer indicated your currently active quest reward on the Medallion, Goddess of Justice, and Orok Poison Map pins.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Desert Map table in Act 2 was incorrectly labelled as \"Sekhema Asala\".",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Doryani played outdated dialogue. ",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Doryani forgot the Hooded One's sacrifice.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Abyss, Breach and Relic Guild Stash Tabs would not retain Affinities.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed an issue where pausing in a party while moving would continue to move you in that direction until you unpaused.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the mouse cursor would remain visible while playing with a controller.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where async trades by Player 2 would open the trade window for Player 1 upon arriving in the seller's hideout in couch co-op.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Burning Monolith was not accessible in couch co-op.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where The Ziggurat Refuge was not unlocked in couch co-op.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where some hideout decorations were missing 2D art.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the Phoenix Dodge Roll effect microtransaction would remain on your character indefinitely.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Rare Monster affixes were failing to display spaces in Turkish.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where エンゲージ was incorrectly displaying as エンレイジ in Japanese clients.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a client crash that could occur with Blade Vortex while playing in a party.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a client crash that could occur when using Blade Plunge.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a client crash when mounting a Rhoa while using a controller.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a client crash that could occur when speaking to the Swordmaster.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed 4 other client crashes.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed 4 instance crashes.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "attrs": {
+       "textAlign": null
+      }
+     }
+    ]
+   },
+   "id": 12865,
+   "locale": "en_US",
+   "title": "1.0.0c Patch Notes",
+   "createTime": "2026-12-17T00:06:01+00:00",
+   "pinned": false,
+   "slug": null,
+   "tags": [
+    {
+     "id": "patch-notes",
+     "title": "Patch Notes"
+    }
+   ]
+  },
+  {
+   "content": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 2,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "1.0.0c Hotfix 4",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Cyclone would ignore chilled ground.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where Cyclone would have some elements visually missing.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where The Vermin Lord could get stuck when emerging.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where the final Act 6 Boss fight was not granting Flask Charges between phases.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed a bug where an ability would linger and still deal damage after visually disappearing in Phase 3 of the final Act 6 Boss fight.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "The Unique Flask Cradle of Blood now cannot be used more than once per second. This will not be described on the Flask itself, the description will be updated when the next Restart patch occurs.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed 3 client crashes.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Fixed an instance crash.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "attrs": {
+       "textAlign": null
+      }
+     }
+    ]
+   },
+   "id": 15301,
+   "locale": "en_US",
+   "title": "1.0.0c Hotfix 4",
+   "createTime": "2026-12-18T01:42:22+00:00",
+   "pinned": false,
+   "slug": null,
+   "tags": [
+    {
+     "id": "patch-notes",
+     "title": "Patch Notes"
+    }
+   ]
+  },
+  {
+   "content": {
+    "type": "doc",
+    "content": [
+     {
+      "type": "heading",
+      "attrs": {
+       "id": null,
+       "level": 2,
+       "textAlign": null
+      },
+      "content": [
+       {
+        "text": "1.0.0c Hotfix 5",
+        "type": "text"
+       }
+      ]
+     },
+     {
+      "type": "bulletList",
+      "content": [
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Invading Citadel Bosses from Civil Contentment are no longer respawned if you die when fighting the Map Boss.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "type": "listItem",
+        "content": [
+         {
+          "type": "paragraph",
+          "attrs": {
+           "textAlign": null
+          },
+          "content": [
+           {
+            "text": "Players were unintentionally able to go below the expected minimum enemy army power for endgame. This has been changed so enemy army power can never go below 1800.",
+            "type": "text"
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "paragraph",
+      "attrs": {
+       "textAlign": null
+      },
+      "content": [
+       {
+        "type": "hardBreak"
+       }
+      ]
+     }
+    ]
+   },
+   "id": 15409,
+   "locale": "en_US",
+   "title": "1.0.0c Hotfix 5",
+   "createTime": "2026-12-18T03:00:28+00:00",
+   "pinned": false,
+   "slug": null,
+   "tags": [
+    {
+     "id": "patch-notes",
+     "title": "Patch Notes"
+    }
+   ]
+  }
+ ],
+ "meta": {
+  "pagination": {
+   "count": 4,
+   "total": 4,
+   "currentPage": 1,
+   "perPage": 20,
+   "totalPages": 1
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+  "tree": "Default",
+  "nodes": {
+    "1": { "name": "WITCH", "stats": [], "classesStart": ["Witch", "Sorceress"], "connections": [ { "id": 2, "orbit": 0 }, { "id": 6, "orbit": 0 } ] },
+    "2": { "name": "Small A", "stats": ["+10 to maximum Life"], "connections": [ { "id": 7, "orbit": 0 }, { "id": 10, "orbit": 0 } ] },
+    "3": { "name": "Small B", "stats": ["+5% Fire Resistance"], "connections": [ { "id": 2, "orbit": 0 }, { "id": 4, "orbit": 0 } ] },
+    "4": { "name": "Small C", "stats": ["+5 to Intelligence"], "connections": [ { "id": 8, "orbit": 0 } ] },
+    "5": { "name": "Heart of Flame", "isNotable": true, "stats": ["25% increased Fire Damage"], "connections": [ { "id": 4, "orbit": 0 } ] },
+    "6": { "name": "Chaos Inoculation", "isKeystone": true, "stats": ["Maximum Life becomes 1"], "connections": [] },
+    "7": { "name": "Decoration", "isOnlyImage": true, "stats": [], "connections": [] },
+    "8": { "name": "Blood Mage", "ascendancyName": "Blood Mage", "isAscendancyStart": true, "stats": [], "connections": [ { "id": 9, "orbit": 0 } ] },
+    "9": { "name": "Sanguimancy", "ascendancyName": "Blood Mage", "isNotable": true, "stats": ["Skills cost Life"], "connections": [] },
+    "10": { "name": "Other Asc Node", "ascendancyName": "Infernalist", "stats": ["x"], "connections": [] }
+  }
+}

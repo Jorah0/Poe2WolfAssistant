@@ -1,0 +1,20 @@
+2026/12/20 14:00:01 100000001 cff94598 [INFO Client 1234] [ENGINE] Init
+2026/12/20 14:00:02 100000002 cff94599 [DEBUG Client 1234] Generating level 1 area "G1_town" with seed 1
+2026/12/20 14:00:03 100000003 cff94600 [INFO Client 1234] : You have entered Clearfell Encampment.
+2026/12/20 14:00:04 100000004 cff94601 [INFO Client 1234] [SHADER] Delay: ON
+2026/12/20 14:00:05 100000005 cff94602 [DEBUG Client 1234] Generating level 15 area "G1_4" with seed 2846121
+2026/12/20 14:00:06 100000006 cff94603 [INFO Client 1234] : You have entered The Grelwood.
+2026/12/20 14:00:07 100000007 cff94604 [INFO Client 1234] Connecting to instance server at 1.2.3.4:6112
+2026/12/20 14:00:08 100000008 cff94605 [INFO Client 1234] : Kaelis (Witch) is now level 12
+2026/12/20 14:00:09 100000009 cff94606 [INFO Client 1234] : Kaelis has been slain.
+2026/12/20 14:00:10 100000010 cff94607 [INFO Client 1234] @From <GUILD> Trader Joe: Hi, I would like to buy your Ring
+2026/12/20 14:00:11 100000011 cff94608 [INFO Client 1234] @From Plain Name: wtb
+2026/12/20 14:00:12 100000012 cff94609 [INFO Client 1234] @To Trader Joe: sure
+2026/12/20 14:00:13 100000013 cff94610 [INFO Client 1234] : AFK mode is now OFF.
+2026/12/20 14:00:14 100000014 cff94611 [DEBUG Client 1234] Got Instance Details from login server
+2026/12/20 14:00:15 100000015 cff94612 [INFO Client 1234] : Kaelis (Witch) is now level 13
+
+2026/12/20 14:00:17 100000017 cff94614 [INFO Client 1234] Async connecting to sjc01.login.pathofexile2.com
+2026/12/20 14:00:18 100000018 cff94615 [INFO Client 1234] : Trade accepted.
+2026/12/20 14:00:19 100000019 cff94616 [INFO Client 1234] : Partymate (Monk) is now level 30
+garbage

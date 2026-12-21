@@ -1,0 +1,45 @@
+PoE2 Assistant is installed.
+
+HOW IT RUNS WITH THE GAME
+- It starts with Windows (if you kept that option) and waits in the tray.
+- The overlay appears in the top-left while Path of Exile 2 is open and hides when you close it.
+- Run the game in Windowed Fullscreen: exclusive fullscreen hides every overlay.
+- It never changes the game's files, reads its memory, or sends keys or clicks to it.
+  It only reads the game's log (logs\Client.txt), your Path of Building code, your build guide,
+  GGG's official API (once you have a client_id) and a screenshot of your Character panel
+  (Alt+Shift+S, and every 15 s while the game is in front; 0 in Settings turns that off).
+
+FIRST START
+The Setup window opens by itself the first time (later: tray icon -> Setup). It shows what
+works, installs Ollama and its models for you, and lists what takes over when something
+isn't set up (for example: local AI -> paid AI under your daily cap -> fixed rules).
+
+FIRST STEPS (tray icon -> Settings)
+1. Check the PoE2 folder and type your character name.
+2. Paste your Path of Building export code and press Load PoB code.
+3. Optional: paste a build guide (a Maxroll/Mobalytics page, a pobb.in / poe.ninja / Maxroll
+   planner link, a PoB code, or the guide's text) and press Load guide. You can also drop
+   .txt/.md notes into the guides folder (tray -> Open guides folder).
+
+AI
+- Routine advice uses Ollama on this PC (free). The Setup window installs it and downloads
+  gemma3:12b and llama3.2 (the lighter one used while you play).
+- If the local AI is down, a paid AI may give routine tips up to US$1.00 a day (Settings -> AI
+  agent; 0 = never). Past that the fixed rules keep working.
+- Detailed reports (Alt+Shift+A) use Claude: sign in once with  ant auth login
+  or set ANTHROPIC_API_KEY.
+
+DPS METER (tray icon -> DPS meter)
+- Live: reads the boss health bar at the top of the screen (pixels only, while the meter is
+  open) and shows % of boss life per second, time to kill and your last 10 fights. In a group
+  that is everyone's damage together. PoE2 has no combat log, and a per-hit meter would need
+  reading the game's memory, which gets accounts banned, so the assistant doesn't do that.
+- Your abilities: Path of Building's DPS for each skill you tick "Include in Full DPS" in PoB.
+- Party: paste party members' PoB codes to see their DPS, life and ES.
+
+HOTKEYS
+Alt+Shift+O move/lock overlay - H hide - S read Character panel - A full report -
+R refresh from GGG - U "is this an upgrade?" (Ctrl+C the item first)
+
+Your settings, guides and session history stay in %APPDATA%\Poe2Assistant and
+%LOCALAPPDATA%\Poe2Assistant; uninstalling leaves them so a reinstall keeps them.
