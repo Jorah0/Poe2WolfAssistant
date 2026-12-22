@@ -1,0 +1,14 @@
+{
+  "name": "poe2-coach",
+  "version": "2026-12-22",
+  "base_model": "Qwen/Qwen3-4B-Instruct-2507",
+  "adapter": "adapter_model.safetensors",
+  "method": "LoRA r=32 alpha=64, all projection layers, 2 epochs, lr 1e-4 cosine, max_length 1024",
+  "train_loss": 0.5261,
+  "data": { "wiki_fetched": "2026-12-21", "game_patch": "1.0.0" },
+  "scores": {
+    "math_right": 0.800, "fact_recall": 0.273, "eval_questions": 600,
+    "base_math_right": 0.123, "base_fact_recall": 0.187
+  },
+  "gguf": { "file": "poe2-coach-q4_k_m.gguf", "quant": "Q4_K_M", "sha256": "a9960c9b406fe0e043413cb09cac12f0feaf6a1b8c58b3c3c74098e5cafaa11d", "in_repo": false }
+}
