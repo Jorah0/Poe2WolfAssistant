@@ -1,0 +1,90 @@
+<Window x:Class="Poe2Assistant.App.PlannerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PoE2 Assistant · Planner" Width="1040" Height="820" MinWidth="640" MinHeight="480"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
+  <DockPanel Margin="12">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+      <Button x:Name="ScanButton" DockPanel.Dock="Left" Content="Scan" Padding="14,4" Click="Scan_Click"
+              ToolTip="Reload your PoB code (a new one from the clipboard first), GGG's character data, the guide and the game log, then review the build" />
+      <Button x:Name="ExportButton" DockPanel.Dock="Left" Content="Export to Path of Building" Padding="10,4" Margin="6,0,0,0" Click="Export_Click"
+              ToolTip="Copies a PoB code with the route's passives allocated; in PoB: Import/Export Build → Import from code" />
+      <Button x:Name="ClaudeButton" DockPanel.Dock="Left" Content="Full review (Claude)" Padding="10,4" Margin="6,0,0,0" Click="Claude_Click" />
+      <TextBlock x:Name="Status" Margin="12,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" />
+    </DockPanel>
+    <TextBlock x:Name="Sources" DockPanel.Dock="Top" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource WinDim}"
+               Text="Press Scan to refresh everything the assistant knows about your character." />
+    <TabControl x:Name="Tabs">
+      <TabItem Header="Checklist">
+        <DockPanel Margin="6">
+          <TextBlock x:Name="ChecklistHint" DockPanel.Dock="Top" Margin="0,0,0,6" TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" />
+          <ListBox x:Name="ChecklistList" BorderThickness="0" AutomationProperties.Name="Checklist"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Passive route">
+        <DockPanel Margin="6">
+          <TextBlock x:Name="RouteText" DockPanel.Dock="Bottom" Margin="0,6,0,0" TextWrapping="Wrap" />
+          <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <Button x:Name="AskLocalButton" DockPanel.Dock="Right" Content="Ask local AI" Padding="10,4" Margin="8,0,0,0" VerticalAlignment="Top"
+                    Click="AskLocal_Click" ToolTip="Runs your local AI now for talent picks (they show in blue); uses the in-game local model from Settings" />
+            <ContentControl x:Name="TrackerHost" Focusable="False" AutomationProperties.Name="Talent tracker" />
+          </DockPanel>
+          <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4" TextElement.Foreground="{DynamicResource WinDim}">
+            <TextBlock Margin="0,0,12,0"><Run Text="●" Foreground="#d4a73a" /> taken</TextBlock>
+            <TextBlock Margin="0,0,12,0"><Run Text="①" Foreground="#5bd98a" FontWeight="Bold" /> guide: take next, in order</TextBlock>
+            <TextBlock Margin="0,0,12,0"><Run Text="○" Foreground="#5bd98a" /> guide: later this stage</TextBlock>
+            <TextBlock Margin="0,0,12,0"><Run Text="AI ①" Foreground="#8ec5ff" FontWeight="Bold" /> AI suggests</TextBlock>
+            <TextBlock Margin="0,0,12,0"><Run Text="◉" Foreground="#f06b5a" /> taken, not in the guide</TextBlock>
+            <TextBlock Text="· wheel zooms, drag moves, double-click shows the whole tree, point at a node for its stats" />
+          </WrapPanel>
+          <Border x:Name="TreeHost" Background="#16181d" CornerRadius="4" ClipToBounds="True" Cursor="SizeAll">
+            <Canvas x:Name="TreeCanvas" AutomationProperties.Name="Passive tree: gold is taken, green numbers are the guide's next talents in order, blue are the AI's picks, red rings are taken talents the guide doesn't use">
+              <Canvas.RenderTransform>
+                <MatrixTransform x:Name="TreeZoom" />
+              </Canvas.RenderTransform>
+            </Canvas>
+          </Border>
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Gear">
+        <DockPanel Margin="6">
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+            <ToggleButton x:Name="CollectButton" Content="Collect gear" Padding="10,4" Checked="Collect_Changed" Unchecked="Collect_Changed"
+                          ToolTip="While on, every item you hover in game and copy with Ctrl+C is added here" />
+            <Button x:Name="CheckButton" Content="Is the selected item an upgrade?" Padding="10,4" Margin="6,0,0,0" Click="Check_Click" />
+            <Button x:Name="ClearButton" Content="Clear" Padding="10,4" Margin="6,0,0,0" Click="Clear_Click" />
+          </StackPanel>
+          <TextBlock x:Name="GearHint" DockPanel.Dock="Top" Margin="0,0,0,6" TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" />
+          <TextBlock x:Name="EquippedText" DockPanel.Dock="Bottom" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" />
+          <ListBox x:Name="GearList" AutomationProperties.Name="Collected items" />
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Build math">
+        <DockPanel Margin="6">
+          <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+            <StackPanel Margin="0,0,12,4"><TextBlock Text="Mitigation" Foreground="{DynamicResource WinDim}" />
+              <ComboBox x:Name="MitigationBox" MinWidth="170" AutomationProperties.Name="Mitigation" SelectionChanged="Profile_Changed" /></StackPanel>
+            <StackPanel Margin="0,0,12,4"><TextBlock Text="Main damage type" Foreground="{DynamicResource WinDim}" />
+              <ComboBox x:Name="DamageBox" MinWidth="130" AutomationProperties.Name="Main damage type" SelectionChanged="Profile_Changed" /></StackPanel>
+            <StackPanel Margin="0,0,12,4"><TextBlock Text="Build type" Foreground="{DynamicResource WinDim}" />
+              <ComboBox x:Name="BuildTypeBox" MinWidth="130" AutomationProperties.Name="Build type" SelectionChanged="Profile_Changed" /></StackPanel>
+            <StackPanel Margin="0,0,12,4"><TextBlock Text="Crit" Foreground="{DynamicResource WinDim}" />
+              <ComboBox x:Name="CritBox" MinWidth="100" AutomationProperties.Name="Crit" SelectionChanged="Profile_Changed" /></StackPanel>
+            <StackPanel Margin="0,0,12,4"><TextBlock Text="Focus" Foreground="{DynamicResource WinDim}" />
+              <ComboBox x:Name="FocusBox" MinWidth="110" AutomationProperties.Name="Focus" SelectionChanged="Profile_Changed" /></StackPanel>
+            <StackPanel Margin="0,0,12,4"><TextBlock Text="Priority" Foreground="{DynamicResource WinDim}" />
+              <ComboBox x:Name="PriorityBox" MinWidth="120" AutomationProperties.Name="Priority" SelectionChanged="Profile_Changed" /></StackPanel>
+            <StackPanel Margin="0,0,12,4"><TextBlock Text="Reference hit" Foreground="{DynamicResource WinDim}" />
+              <ComboBox x:Name="RefHitBox" MinWidth="130" AutomationProperties.Name="Reference hit" SelectionChanged="Profile_Changed" /></StackPanel>
+          </WrapPanel>
+          <TextBox x:Name="MathText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0"
+                   AutomationProperties.Name="Build math" FontFamily="Consolas" />
+        </DockPanel>
+      </TabItem>
+      <TabItem Header="Review">
+        <TextBox x:Name="ReviewText" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" BorderThickness="0" Margin="6" />
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

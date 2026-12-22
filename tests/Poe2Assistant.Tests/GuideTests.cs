@@ -132,6 +132,17 @@ public class GuideCompareTests
     }
 
     [Fact]
+    public void Path_is_every_guide_node_in_take_order_and_off_guide_nodes_are_named()
+    {
+        var p = GuideCompare.Compare(Build([1, 2, 10]), G(Stage("End", [5, 4, 3, 2, 1, 9, 9])), Tree, null);
+        Assert.Equal([3, 4, 5], p.Path); // each in guide order once it touches what is taken
+        Assert.Equal([9], p.Unreached); // Sanguimancy hangs off Blood Mage, which the guide never takes
+        Assert.Equal([10], p.OffGuide); // the class start (1) doesn't count
+        Assert.Equal((2, 6), (p.Taken, p.Total)); // repeated nodes count once
+        Assert.Equal(4, p.NodesToGo); // here too: 5, 4, 3 and 9, as the bar counts them
+    }
+
+    [Fact]
     public void Guide_without_stages_has_no_progress() =>
         Assert.Null(GuideCompare.Compare(Build([1]), G(), Tree, null).Stage);
 }

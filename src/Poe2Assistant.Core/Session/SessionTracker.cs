@@ -22,6 +22,11 @@ public sealed class SessionTracker(DateTimeOffset start, string? characterName)
     public IReadOnlyList<WhisperReceived> Whispers => _whispers;
     public IReadOnlyDictionary<int, TimeSpan> TimePerLevel => _timePerLevel;
     public IReadOnlyDictionary<string, TimeSpan> TimePerZone => _timePerZone;
+    /// <summary>When the current zone was entered (null before the first zone).</summary>
+    public DateTimeOffset? ZoneSince => _zoneSince;
+    /// <summary>When the current level was reached, if the log showed it.</summary>
+    public DateTimeOffset? LastLevelUp => Level is { } l && _levelReachedAt.TryGetValue(l, out var at) ? at : null;
+    public WhisperReceived? LastWhisper => _whispers.Count > 0 ? _whispers[^1] : null;
 
     bool IsMe(string name) => string.IsNullOrWhiteSpace(characterName) || string.Equals(name, characterName, StringComparison.OrdinalIgnoreCase);
 

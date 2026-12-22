@@ -69,6 +69,8 @@ public sealed class UpdateAgent(IAgentModel? model, IReadOnlyList<AgentTool> too
 
         if (note is null && t.Kind == TriggerKind.Character) return null; // only worth saying with an explanation
         note ??= new AgentNote(t.Kind, t.Headline, t.Facts, now);
+        // the same finding again (a re-run, a repeated trigger) is neither kept nor shown twice
+        if (state.Notes.Exists(n => n.Kind == note.Kind && n.Headline == note.Headline && n.Body == note.Body)) return null;
         state.Notes.Add(note);
         if (state.Notes.Count > MaxNotes) state.Notes.RemoveRange(0, state.Notes.Count - MaxNotes);
         return note;
@@ -85,7 +87,8 @@ public sealed class UpdateAgent(IAgentModel? model, IReadOnlyList<AgentTool> too
 /// <summary>%LOCALAPPDATA%\Poe2Assistant\agent-state.json: what was already seen, today's cloud tokens, the last notes.</summary>
 public sealed class AgentState
 {
-    public int? LastPatchThread { get; set; }
+    /// <summary>The newest poe2wiki "Version" page id seen. (The old LastPatchThread held GGG post ids: not comparable, so it is dropped.)</summary>
+    public int? LastPatchPage { get; set; }
     public string? TreeVersion { get; set; }
     public string? ReleaseNotified { get; set; }
     public string? BudgetDay { get; set; }
@@ -105,7 +108,7 @@ public sealed class AgentState
         {
             if (t.Kind == TriggerKind.App) { now.Add(t); continue; }
             if (t.Kind == TriggerKind.Character) Held.RemoveAll(h => h.Kind == TriggerKind.Character);
-            Held.Add(t);
+            if (!Held.Contains(t)) Held.Add(t);
         }
         if (Held.Count > UpdateAgent.MaxNotes) Held.RemoveRange(0, Held.Count - UpdateAgent.MaxNotes);
         return now;

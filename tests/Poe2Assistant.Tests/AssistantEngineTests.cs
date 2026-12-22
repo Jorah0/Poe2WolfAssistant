@@ -3,6 +3,7 @@ using Poe2Assistant.Core.Advising;
 using Poe2Assistant.Core.Ggg;
 using Poe2Assistant.Core.Guides;
 using Poe2Assistant.Core.Logs;
+using Poe2Assistant.Core.Planner;
 using Poe2Assistant.Core.Pob;
 using Poe2Assistant.Core.Session;
 using Poe2Assistant.Core.Stats;
@@ -213,9 +214,66 @@ public class AssistantEngineTests
         await e.OnPobCodeAsync(Code, T0, default);
         e.SetGuide(FireGuide, null, T0);
         var s = e.Snapshot(T0);
-        Assert.Equal("Guide · Main: 2 nodes to go → next [Heart of Flame]", s.GuideLine);
+        Assert.Equal("Guide · Main: 2 nodes to go → next [Heart of Flame] [Small B]", s.GuideLine);
         Assert.Contains(s.Tips, t => t.Text == "Guide: add Firestorm");
         Assert.Contains(s.Tips, t => t.Text == "Guide gear: Gloves: empty");
+    }
+
+    [Fact]
+    public async Task Tracker_shows_stage_progress_the_guides_next_talents_and_the_ais_own_pick()
+    {
+        var (e, _) = Make();
+        await e.OnPobCodeAsync(Code, T0, default);
+        e.SetGuide(FireGuide, null, T0);
+        e.Checklist = new Checklist();
+        e.Checklist.Merge(new Advice("s", [new NodePick(5, "Heart of Flame", "guide's too", 1), new NodePick(9, "Sanguimancy", "life", 2)],
+            [], [], "local", T0, 0m));
+        var t = e.Snapshot(T0).Tracker!;
+        Assert.Equal(("Main", 5, 7), (t.Stage, t.Taken, t.Total));
+        Assert.Equal(["Heart of Flame", "Small B"], t.Next.Select(n => n.Name));
+        Assert.Equal(NodeKind.Notable, t.Next[0].Kind);
+        Assert.Equal(("Sanguimancy", "local"), (t.AiPick?.Name, t.AiTier)); // Heart of Flame is the guide's already
+    }
+
+    [Fact]
+    public async Task An_ai_pick_the_guide_takes_later_is_not_shown_as_a_rival_pick()
+    {
+        var (e, _) = Make();
+        await e.OnPobCodeAsync(Code, T0, default);
+        e.SetGuide(new Guide("Long", null, [new GuideStage("Main", [5, 3, 8, 9], [], [])], ""), null, T0);
+        e.Checklist = new Checklist();
+        e.Checklist.Merge(new Advice("s", [new NodePick(9, "Sanguimancy", "life", 2)], [], [], "local", T0, 0m));
+        var t = e.Snapshot(T0).Tracker!;
+        Assert.Equal(["Heart of Flame", "Small B", "Blood Mage"], t.Next.Select(n => n.Name)); // Sanguimancy is 4th
+        Assert.Null(t.AiPick);
+        // a small talent's name ("Dexterity") says little: it names the bigger talent it leads to on the guide's path
+        Assert.Equal([null, "Sanguimancy", "Sanguimancy"], t.Next.Select(n => n.Toward)); // the fixture's Blood Mage is small
+    }
+
+    [Fact]
+    public async Task Without_a_guide_the_tracker_is_the_ais_pick_and_without_either_there_is_none()
+    {
+        var (e, _) = Make();
+        await e.OnPobCodeAsync(Code, T0, default);
+        Assert.Null(e.Snapshot(T0).Tracker);
+        e.Checklist = new Checklist();
+        e.Checklist.Merge(new Advice("s", [new NodePick(9, "Sanguimancy", "life", 2)], [], [], "local", T0, 0m));
+        var t = e.Snapshot(T0).Tracker!;
+        Assert.Null(t.Stage);
+        Assert.Empty(t.Next);
+        Assert.Equal("Sanguimancy", t.AiPick?.Name);
+    }
+
+    [Fact]
+    public async Task Asking_the_local_ai_runs_it_now_even_inside_its_usual_wait()
+    {
+        var (e, local) = Make();
+        await e.OnPobCodeAsync(Code, T0, default);
+        await e.WhenIdle();
+        var before = local.Requests.Count;
+        await e.AskLocalAsync(T0);
+        Assert.Equal(before + 1, local.Requests.Count);
+        Assert.Equal(AdviceKind.FullAnalysis, local.Requests[^1].Kind);
     }
 
     [Fact]

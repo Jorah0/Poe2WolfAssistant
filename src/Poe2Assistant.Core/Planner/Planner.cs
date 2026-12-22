@@ -116,31 +116,64 @@ public sealed class Checklist
     }
 }
 
-public enum NodeState { Open, Allocated, Route }
+/// <summary>
+/// How the route picture marks a node, in drawing order (later on top). Allocated: taken. OffGuide: taken, but not
+/// in the guide's stage. GuideLater: in the stage, not reachable yet. Route: the AI's pick. GuideNext: the guide's path.
+/// </summary>
+public enum NodeState { Open, Allocated, OffGuide, GuideLater, Route, GuideNext }
 
-/// <summary>A node in the route picture; Order is its place on the route (1 = take first), 0 when not on it.</summary>
-public sealed record ViewNode(int Id, string Name, double X, double Y, NodeKind Kind, NodeState State, int Order);
+/// <summary>A node in the route picture; Order is its place on its path, the guide's or the AI's (1 = take first), 0 when on neither.</summary>
+public sealed record ViewNode(int Id, string Name, double X, double Y, NodeKind Kind, NodeState State, int Order,
+    IReadOnlyList<string>? Stats = null, string? Ascendancy = null);
 
-/// <summary>What the passive route picture draws: the tree area around the route (or the whole build without one).</summary>
+/// <summary>
+/// What the passive route picture draws: the tree area around the route (or the whole build without one), or with
+/// <c>whole</c> the full tree as laid out in the game. <see cref="Focus"/> is the route's (or build's) area, where
+/// the picture opens zoomed in.
+/// </summary>
 public sealed record RouteView(double Left, double Top, double Width, double Height, IReadOnlyList<ViewNode> Nodes, IReadOnlyList<(int A, int B)> Edges)
 {
-    public static RouteView Of(PassiveTree tree, IReadOnlySet<int> allocated, IReadOnlyList<int> route, double pad = 600)
-    {
-        var focus = (route.Count > 0 ? route : (IEnumerable<int>)allocated).Select(id => tree.Nodes.GetValueOrDefault(id)?.Pos).Where(p => p is not null).Select(p => p!.Value).ToList();
-        if (focus.Count is 0) return new RouteView(0, 0, 0, 0, [], []);
-        double left = focus.Min(p => p.X) - pad, top = focus.Min(p => p.Y) - pad;
-        double right = focus.Max(p => p.X) + pad, bottom = focus.Max(p => p.Y) + pad;
+    public (double X, double Y, double W, double H) Focus { get; init; }
 
-        var order = route.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i + 1);
-        var nodes = tree.Nodes.Values
-            .Where(n => n.Kind != NodeKind.Image && n.Pos is { } p && p.X >= left && p.X <= right && p.Y >= top && p.Y <= bottom)
-            .Select(n => new ViewNode(n.Id, n.Name, n.Pos!.Value.X, n.Pos.Value.Y, n.Kind,
-                order.ContainsKey(n.Id) ? NodeState.Route : allocated.Contains(n.Id) ? NodeState.Allocated : NodeState.Open,
-                order.GetValueOrDefault(n.Id)))
+    public static RouteView Of(PassiveTree tree, IReadOnlySet<int> allocated, IReadOnlyList<int> route, double pad = 600,
+        bool whole = false, string? ascendancy = null, IReadOnlyList<int>? guidePath = null,
+        IReadOnlySet<int>? guideLater = null, IReadOnlySet<int>? offGuide = null)
+    {
+        guidePath ??= [];
+        var ahead = guidePath.Concat(route).ToList();
+        var focus = (ahead.Count > 0 ? ahead : (IEnumerable<int>)allocated).Select(id => tree.Nodes.GetValueOrDefault(id)?.Pos).Where(p => p is not null).Select(p => p!.Value).ToList();
+        if (focus.Count is 0) return new RouteView(0, 0, 0, 0, [], []);
+        var area = (X: focus.Min(p => p.X), Y: focus.Min(p => p.Y), W: focus.Max(p => p.X) - focus.Min(p => p.X), H: focus.Max(p => p.Y) - focus.Min(p => p.Y));
+
+        // The whole tree: every placed node but other classes' ascendancies (each would sit on top of the others).
+        var placed = tree.Nodes.Values.Where(n => n.Kind != NodeKind.Image && n.Pos is not null
+            && (!whole || n.Ascendancy is null || string.Equals(n.Ascendancy, ascendancy, StringComparison.OrdinalIgnoreCase))).ToList();
+        double left, top, right, bottom;
+        if (whole) (left, top, right, bottom) = (placed.Min(n => n.Pos!.Value.X) - pad, placed.Min(n => n.Pos!.Value.Y) - pad,
+            placed.Max(n => n.Pos!.Value.X) + pad, placed.Max(n => n.Pos!.Value.Y) + pad);
+        else (left, top, right, bottom) = (area.X - pad, area.Y - pad, area.X + area.W + pad, area.Y + area.H + pad);
+
+        var guideOrder = guidePath.Distinct().Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i + 1);
+        // the AI numbers only its own picks: one the guide also takes is shown as the guide's, with no gap left for it
+        var order = route.Distinct().Where(id => !guideOrder.ContainsKey(id)).Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i + 1);
+        // the guide decides what is "supposed to be taken": its path wins over an AI pick of the same node
+        (NodeState, int) Mark(int id) =>
+            guideOrder.TryGetValue(id, out var g) ? (NodeState.GuideNext, g)
+            : order.TryGetValue(id, out var r) ? (NodeState.Route, r)
+            : offGuide?.Contains(id) == true && allocated.Contains(id) ? (NodeState.OffGuide, 0)
+            : allocated.Contains(id) ? (NodeState.Allocated, 0)
+            : guideLater?.Contains(id) == true ? (NodeState.GuideLater, 0) : (NodeState.Open, 0);
+        var nodes = placed
+            .Where(n => n.Pos is { } p && p.X >= left && p.X <= right && p.Y >= top && p.Y <= bottom)
+            .Select(n =>
+            {
+                var (state, at) = Mark(n.Id);
+                return new ViewNode(n.Id, n.Name, n.Pos!.Value.X, n.Pos.Value.Y, n.Kind, state, at, n.Stats, n.Ascendancy);
+            })
             .ToList();
         var inView = nodes.Select(n => n.Id).ToHashSet();
         var edges = nodes.SelectMany(n => tree.Nodes[n.Id].Neighbours.Where(m => m > n.Id && inView.Contains(m)).Select(m => (n.Id, m))).ToList();
-        return new RouteView(left, top, right - left, bottom - top, nodes, edges);
+        return new RouteView(left, top, right - left, bottom - top, nodes, edges) { Focus = area };
     }
 }
 

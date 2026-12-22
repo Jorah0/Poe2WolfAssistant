@@ -1,0 +1,144 @@
+<Window x:Class="Poe2Assistant.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PoE2 Assistant · Settings" Width="620" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" FontSize="13">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="900">
+    <StackPanel Margin="16">
+      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,0,0,12">
+        Run Path of Exile 2 in <Bold>Windowed Fullscreen</Bold>: exclusive fullscreen hides overlays.
+        The assistant only reads the game log, your PoB code, GGG's official API and (on Alt+Shift+S) a screenshot of the
+        Character panel. It never sends keys or clicks to the game.
+      </TextBlock>
+
+      <TextBlock Text="PoE2 game folder (contains logs\Client.txt)" />
+      <TextBox x:Name="GamePath" Margin="0,2,0,8" />
+      <TextBlock x:Name="CharacterLabel" Text="Character name (leave empty to detect it from your level-ups; typed, it always wins)" />
+      <TextBox x:Name="CharacterName" Margin="0,2,0,8" />
+
+      <TextBlock Text="PoB export code (Path of Building → Import/Export → Generate, then paste here)" />
+      <TextBox x:Name="PobCode" Height="70" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,2,0,4" FontFamily="Consolas" FontSize="11" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <Button x:Name="LoadPob" Content="Load PoB code" Padding="10,3" Click="LoadPob_Click" />
+        <TextBlock x:Name="PobStatus" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="440" />
+      </StackPanel>
+
+      <TextBlock TextWrapping="Wrap" Text="Build guide for this character: a guide page link, a PoB or planner link (Maxroll, pobb.in, poe.ninja, pob.codes, poe2db…), a PoB code, or the guide's text. You can also drop .txt/.md files into the guides folder." />
+      <TextBox x:Name="GuideInput" Height="60" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" Margin="0,2,0,4" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+        <Button x:Name="LoadGuide" Content="Load guide" Padding="10,3" Click="LoadGuide_Click" />
+        <Button Content="Open guides folder" Padding="10,3" Margin="6,0,0,0" Click="OpenGuides_Click" />
+        <TextBlock x:Name="GuideStatus" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="330" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <TextBlock Text="Guide stage to follow:" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <ComboBox x:Name="GuideStage" Width="260" />
+      </StackPanel>
+
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <TextBlock Text="Theme:" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <ComboBox x:Name="ThemeBox" Width="160" AutomationProperties.Name="Theme"
+                  ToolTip="Night, Ember and Midnight are dark; System follows Windows' light or dark app setting" />
+      </StackPanel>
+      <CheckBox x:Name="OpenPlanner" Margin="0,2,0,8" AutomationProperties.Name="Open the Planner when PoE2 closes"
+                Content="Open the Planner when PoE2 closes (scan, checklist, route, export to PoB)" />
+      <TextBlock Text="Local AI model (Ollama)" />
+      <TextBox x:Name="OllamaModel" Margin="0,2,0,4" AutomationProperties.Name="Local AI model" />
+      <CheckBox x:Name="LightWhilePlaying" Margin="0,2,0,2" AutomationProperties.Name="Lighter AI while playing"
+                Content="Lighter AI while playing: a small model, unloaded after each answer; agent runs wait until you leave the game" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <TextBlock Text="Model while playing:" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBox x:Name="InGameModel" Width="200" AutomationProperties.Name="Local AI model while playing"
+                 ToolTip="Blank = the model above, with a smaller context and unloaded after each answer" />
+      </StackPanel>
+
+      <TextBlock FontWeight="SemiBold" Text="AI agent: explains game patches, guide changes and your next steps" Margin="0,8,0,2" />
+      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,0,0,4"
+                 Text="Pick any model that can call tools. Ollama and LM Studio run on this computer for free; cloud APIs and Claude use your key and count against the daily token budget. With the agent off, updates still show as plain notices." />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+        <TextBlock Text="Provider:" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <ComboBox x:Name="AgentProviderBox" Width="380" SelectionChanged="AgentProvider_Changed" AutomationProperties.Name="Agent provider" />
+      </StackPanel>
+      <TextBlock Text="Endpoint (OpenAI-compatible base URL)" />
+      <TextBox x:Name="AgentBaseUrl" Margin="0,2,0,4" AutomationProperties.Name="Agent endpoint" />
+      <TextBlock Text="Model" />
+      <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+        <ComboBox x:Name="AgentModel" IsEditable="True" Width="300" AutomationProperties.Name="Agent model" />
+        <Button x:Name="ListModels" Content="List Ollama models with tools" Padding="8,2" Margin="6,0,0,0" Click="ListModels_Click" />
+      </StackPanel>
+      <TextBlock x:Name="AgentKeyLabel" Text="API key (stored encrypted for your Windows user)" />
+      <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+        <PasswordBox x:Name="AgentKey" Width="300" AutomationProperties.Name="Agent API key" />
+        <Button x:Name="ForgetKey" Content="Forget saved key" Padding="8,2" Margin="6,0,0,0" Click="ForgetKey_Click" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+        <TextBlock Text="Daily token budget for cloud models:" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBox x:Name="AgentTokens" Width="100" AutomationProperties.Name="Daily token budget" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+        <TextBlock Text="Cloud price, US$ per 1M tokens (in / out):" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <TextBox x:Name="AgentPriceIn" Width="60" Margin="0,0,6,0" AutomationProperties.Name="Price per million input tokens" />
+        <TextBox x:Name="AgentPriceOut" Width="60" AutomationProperties.Name="Price per million output tokens" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+        <TextBlock Text="When the local AI is down, a paid AI may give routine tips up to US$ per day (0 = never):" VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="Wrap" MaxWidth="380" />
+        <TextBox x:Name="PaidCap" Width="60" AutomationProperties.Name="Paid fallback daily cap in US dollars" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+        <Button x:Name="TestAgent" Content="Test agent" Padding="10,3" Click="TestAgent_Click" />
+        <TextBlock x:Name="AgentStatus" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="440" />
+      </StackPanel>
+      <TextBlock TextWrapping="Wrap" Text="Update feed for PoE2 Assistant itself (a GitHub releases/latest API URL; empty = don't check)" />
+      <TextBox x:Name="UpdateFeed" Margin="0,2,0,8" AutomationProperties.Name="Update feed URL" />
+
+      <TextBlock Text="GGG API client_id (issued by GGG on request to oauth@grindinggear.com; leave empty until then)" TextWrapping="Wrap" />
+      <TextBox x:Name="ClientId" Margin="0,2,0,8" />
+      <TextBlock Text="Contact for GGG's User-Agent rule (your email or forum name)" />
+      <TextBox x:Name="Contact" Margin="0,2,0,4" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <Button x:Name="SignIn" Content="Sign in to GGG" Padding="10,3" Click="SignIn_Click" />
+        <TextBlock x:Name="SignInStatus" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="440" />
+      </StackPanel>
+
+      <TextBlock Text="Character panel OCR region, as fractions of the game window: X  Y  Width  Height" />
+      <StackPanel Orientation="Horizontal" Margin="0,2,0,8">
+        <TextBox x:Name="OcrX" Width="70" Margin="0,0,6,0" />
+        <TextBox x:Name="OcrY" Width="70" Margin="0,0,6,0" />
+        <TextBox x:Name="OcrW" Width="70" Margin="0,0,6,0" />
+        <TextBox x:Name="OcrH" Width="70" />
+      </StackPanel>
+
+      <TextBlock Text="Data scan every N minutes (GGG API and a history entry; 0 = off). The screen and clipboard are read only when you press a hotkey, as GGG's rules require." TextWrapping="Wrap" />
+      <TextBox x:Name="DataScanBox" Width="70" HorizontalAlignment="Left" Margin="0,2,0,8" AutomationProperties.Name="Data scan minutes" />
+
+      <CheckBox x:Name="OnlyWithGame" Content="Show the overlay only while Path of Exile 2 is running" Margin="0,0,0,8" />
+      <TextBlock Text="Overlay opacity (0.2 – 1.0)" />
+      <TextBox x:Name="OpacityBox" Width="70" HorizontalAlignment="Left" Margin="0,2,0,8" />
+      <CheckBox x:Name="InRecordings" Margin="0,0,0,8" AutomationProperties.Name="Show the overlay in recordings"
+                Content="Show the overlay in recordings (OBS, Discord, screenshots); the screen auras may then see their own drawings" />
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <CheckBox x:Name="RefShots" VerticalAlignment="Center"
+                  AutomationProperties.Name="Ask for reference screenshots at the start of play"
+                  Content="Ask for reference screenshots at the start of play (saved locally, may include chat)" />
+        <Button Content="Open folder" Padding="8,2" Margin="8,0,0,0" Click="OpenRefFolder_Click"
+                AutomationProperties.Name="Open the reference screenshots folder" />
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+        <Button x:Name="AurasButton" Content="Auras…" Padding="10,3" Click="Auras_Click" AutomationProperties.Name="Auras settings"
+                ToolTip="Which mechanics show as auras over the game (Alt+Shift+W turns them all on or off)" />
+      </StackPanel>
+
+      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,4,0,8">
+        Hotkeys: Alt+Shift+O move/lock overlay · H hide · S read Character panel · A full report · R refresh from GGG ·
+        T glow the talents to take on the open passive tree · P take one reference screenshot · U "is this an upgrade?" (copy the item with Ctrl+C first). Claude reports need <Bold>ant auth login</Bold> or ANTHROPIC_API_KEY.
+      </TextBlock>
+      <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,0,0,8"
+                 Text="This product isn't affiliated with or endorsed by Grinding Gear Games in any way." />
+
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <TextBlock x:Name="SaveStatus" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="{DynamicResource WinError}" />
+        <Button Content="Save" Padding="16,4" IsDefault="True" Click="Save_Click" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</Window>

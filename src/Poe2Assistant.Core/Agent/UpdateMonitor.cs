@@ -27,10 +27,13 @@ public sealed partial class UpdateMonitor(HttpClient http, AgentState state, str
         try
         {
             var threads = await PatchFeed.FetchAsync(http, ct);
-            if (state.LastPatchThread is { } last)
+            if (state.LastPatchPage is { } last)
                 foreach (var t in threads.Where(t => t.Id > last && PatchFeed.ChangesGame(t.Title)).Take(MaxPatchesPerCheck).Reverse())
-                    triggers.Add(new(TriggerKind.Patch, "New PoE2 patch: " + t.Title, PatchFacts(t), t.Url));
-            if (threads.Count > 0) state.LastPatchThread = Math.Max(state.LastPatchThread ?? 0, threads[0].Id);
+                {
+                    var full = await PatchFeed.WithTextAsync(http, t, ct);
+                    triggers.Add(new(TriggerKind.Patch, "New PoE2 patch: " + full.Title, PatchFacts(full), full.Url));
+                }
+            if (threads.Count > 0) state.LastPatchPage = Math.Max(state.LastPatchPage ?? 0, threads[0].Id);
         }
         catch (Exception e) when (IsFeedError(e)) { errors.Add("Patch notes: " + e.Message); }
 

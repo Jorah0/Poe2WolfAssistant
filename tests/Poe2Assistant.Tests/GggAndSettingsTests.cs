@@ -50,7 +50,8 @@ public class GggTests
     public async Task Refresh_uses_refresh_token_grant()
     {
         var http = new FakeHttp().Reply(HttpStatusCode.OK, TokenJson);
-        await new GggOAuth(http.Client(), "cid").RefreshAsync("rt0", T0, default);
+        await new GggOAuth(http.Client(), "cid", "OAuth cid/1.0.0 (contact: me@example.invalid)").RefreshAsync("rt0", T0, default);
+        Assert.Equal("OAuth cid/1.0.0 (contact: me@example.invalid)", string.Join(" ", http.Requests[0].Request.Headers.GetValues("User-Agent")));
         Assert.Contains("grant_type=refresh_token", http.Requests[0].Body);
         Assert.Contains("refresh_token=rt0", http.Requests[0].Body);
     }
@@ -78,7 +79,46 @@ public class GggTests
         var e = await Assert.ThrowsAsync<RateLimitedException>(() =>
             new GggApiClient(http.Client(), "cid", "1.0.0", "x").GetCharacterAsync("a", "t", default));
         Assert.Equal(TimeSpan.FromSeconds(60), e.RetryAfter);
+
+        var dated = new FakeHttp().Reply(HttpStatusCode.TooManyRequests, "", r => r.Headers.RetryAfter = new(DateTimeOffset.UtcNow.AddMinutes(10)));
+        var d = await Assert.ThrowsAsync<RateLimitedException>(() =>
+            new GggApiClient(dated.Client(), "cid", "1.0.0", "x").GetCharacterAsync("a", "t", default));
+        Assert.InRange(d.RetryAfter, TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(10)); // the date form, not the 60 s guess
     }
+
+    [Fact]
+    public async Task Rate_limit_headers_say_how_long_to_wait()
+    {
+        static void Headers(HttpResponseMessage r, string limit, string state)
+        {
+            r.Headers.Add("X-Rate-Limit-Rules", "Client,Account");
+            r.Headers.Add("X-Rate-Limit-Client", limit);
+            r.Headers.Add("X-Rate-Limit-Client-State", state);
+            r.Headers.Add("X-Rate-Limit-Account", "30:300:600");
+            r.Headers.Add("X-Rate-Limit-Account-State", "1:300:0");
+        }
+        var room = new FakeHttp().Reply(HttpStatusCode.OK, TestCodes.Fixture("api-character.json"), r => Headers(r, "10:5:10,30:60:300", "3:5:0,8:60:0"));
+        var api = new GggApiClient(room.Client(), "cid", "1.0.0", "x");
+        await api.GetCharacterAsync("a", "t", default);
+        Assert.Equal(TimeSpan.Zero, api.NextWait);
+
+        var full = new FakeHttp().Reply(HttpStatusCode.OK, TestCodes.Fixture("api-character.json"), r => Headers(r, "10:5:10,30:60:300", "10:5:0,8:60:0"));
+        api = new GggApiClient(full.Client(), "cid", "1.0.0", "x");
+        await api.GetCharacterAsync("a", "t", default);
+        Assert.Equal(TimeSpan.FromSeconds(5), api.NextWait); // the 5 s window is full: wait it out
+
+        var restricted = new FakeHttp().Reply(HttpStatusCode.TooManyRequests, "", r => Headers(r, "10:5:10,30:60:300", "11:5:10,31:60:300"));
+        var e = await Assert.ThrowsAsync<RateLimitedException>(() =>
+            new GggApiClient(restricted.Client(), "cid", "1.0.0", "x").GetCharacterAsync("a", "t", default));
+        Assert.Equal(TimeSpan.FromSeconds(300), e.RetryAfter); // the longest restriction, even without Retry-After
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.BadRequest)]
+    public async Task Other_client_errors_raise_api_request_exception(HttpStatusCode code) =>
+        await Assert.ThrowsAsync<ApiRequestException>(() =>
+            new GggApiClient(new FakeHttp().Reply(code).Client(), "cid", "1.0.0", "x").GetCharacterAsync("a", "t", default));
 
     [Theory]
     [InlineData(HttpStatusCode.Unauthorized)]
@@ -100,7 +140,9 @@ public sealed class SettingsTests : IDisposable
         var s = AppSettings.Load(PathOf);
         Assert.Equal("gemma3:12b", s.OllamaModel);
         Assert.Equal("Alt+Shift+O", s.Hotkeys["ToggleInteractive"]);
-        Assert.Equal(7, s.Hotkeys.Count); // + "Done" (tick the shown to-do)
+        Assert.Equal(10, s.Hotkeys.Count); // + "Done" (tick the shown to-do), "Auras" (master switch), "Tree" (tree glow), "Reference"
+        Assert.Equal("Alt+Shift+P", s.Hotkeys["Reference"]);
+        Assert.True(s.ReferenceShots);
         Assert.Equal(0.82, s.OverlayOpacity);
     }
 

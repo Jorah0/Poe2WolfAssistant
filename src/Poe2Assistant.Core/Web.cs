@@ -5,13 +5,25 @@ namespace Poe2Assistant.Core;
 public sealed class FetchException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>
-/// Downloads with a browser-like User-Agent (sites such as pathofexile.com refuse bare clients). The size cap holds even
+/// Downloads with a browser-like User-Agent (some guide sites refuse bare clients). The size cap holds even
 /// when a server sends no length, and the client's Timeout covers the whole download, body included.
+/// GGG's own websites are refused: its developer policy allows only the documented API (api.pathofexile.com, called
+/// by <see cref="Ggg.GggApiClient"/> with the required User-Agent), never its pages or internal website APIs.
 /// </summary>
 public static class Web
 {
     public const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Poe2Assistant";
     const int MaxRedirects = 3;
+    static readonly string[] GggSites = ["pathofexile.com", "pathofexile2.com"];
+
+    public static bool IsGggWebsite(Uri u) =>
+        GggSites.Any(h => u.Host.Equals(h, StringComparison.OrdinalIgnoreCase) || u.Host.EndsWith("." + h, StringComparison.OrdinalIgnoreCase));
+
+    static void RefuseGgg(Uri u, string url)
+    {
+        if (IsGggWebsite(u))
+            throw new FetchException($"{url}: the assistant doesn't read Grinding Gear Games' web pages (GGG allows only its official API). Paste the text instead.");
+    }
 
     /// <summary>
     /// <paramref name="allow"/> is checked on every redirect hop (and on the final address, for clients that follow
@@ -68,13 +80,15 @@ public static class Web
         if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) throw new FetchException($"{url} is not a web address");
         for (var hop = 0; ; hop++)
         {
+            RefuseGgg(uri, url);
             using var req = new HttpRequestMessage(HttpMethod.Get, uri);
             req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
             var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
             try
             {
-                if (allow is not null && resp.RequestMessage?.RequestUri is { } final && !allow(final))
-                    throw new FetchException($"{url} led to {final.Host}, which is not allowed");
+                if (resp.RequestMessage?.RequestUri is { } final) RefuseGgg(final, url); // a client that followed redirects itself
+                if (allow is not null && resp.RequestMessage?.RequestUri is { } last && !allow(last))
+                    throw new FetchException($"{url} led to {last.Host}, which is not allowed");
                 if ((int)resp.StatusCode is >= 300 and < 400 && resp.Headers.Location is { } location)
                 {
                     var next = location.IsAbsoluteUri ? location : new Uri(uri, location);

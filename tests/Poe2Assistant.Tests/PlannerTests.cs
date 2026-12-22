@@ -106,6 +106,41 @@ public class PlannerTests
     }
 
     [Fact]
+    public void Whole_tree_view_shows_every_placed_node_and_keeps_the_route_as_its_focus()
+    {
+        var v = RouteView.Of(Load("tree-pos.json"), new HashSet<int> { 1 }, [2], pad: 0, whole: true);
+        Assert.Equal(new[] { 1, 2, 3 }, v.Nodes.Select(n => n.Id).Order()); // 4 and 5 have no place on the tree
+        Assert.Equal((100.0, 200.0), (v.Left, v.Top));
+        Assert.Equal(82, v.Width, 6);
+        Assert.Equal(82, v.Height, 6);
+        Assert.Equal((182.0, 200.0, 0.0, 0.0), (Math.Round(v.Focus.X, 6), Math.Round(v.Focus.Y, 6), v.Focus.W, v.Focus.H));
+        Assert.Equal(new[] { (1, 2), (2, 3) }, v.Edges.Order());
+    }
+
+    [Fact]
+    public void Guide_path_is_numbered_in_its_own_order_and_wins_over_the_ai_route()
+    {
+        var v = RouteView.Of(Load("tree-pos.json"), new HashSet<int> { 1 }, [3, 2], pad: 0, guidePath: [2]);
+        Assert.Equal((NodeState.GuideNext, 1), v.Nodes.Single(n => n.Id == 2) is var g ? (g.State, g.Order) : default);
+        Assert.Equal((NodeState.Route, 1), v.Nodes.Single(n => n.Id == 3) is var r ? (r.State, r.Order) : default);
+        // an AI pick the guide also takes is the guide's: the AI's own numbers don't skip over it
+        var both = RouteView.Of(Load("tree-pos.json"), new HashSet<int> { 1 }, [2, 3], pad: 0, guidePath: [2]);
+        Assert.Equal((NodeState.Route, 1), both.Nodes.Single(n => n.Id == 3) is var r2 ? (r2.State, r2.Order) : default);
+    }
+
+    [Fact]
+    public void Rest_of_the_stage_and_off_guide_nodes_are_marked_and_the_guide_is_the_focus()
+    {
+        var v = RouteView.Of(Load("tree-pos.json"), new HashSet<int> { 1, 3 }, [], pad: 0, whole: true,
+            guideLater: new HashSet<int> { 2 }, offGuide: new HashSet<int> { 3 });
+        Assert.Equal(NodeState.Allocated, v.Nodes.Single(n => n.Id == 1).State);
+        Assert.Equal(NodeState.GuideLater, v.Nodes.Single(n => n.Id == 2).State);
+        Assert.Equal(NodeState.OffGuide, v.Nodes.Single(n => n.Id == 3).State);
+        var only = RouteView.Of(Load("tree-pos.json"), new HashSet<int> { 1, 3 }, [], pad: 0, guidePath: [2]);
+        Assert.Equal((182.0, 200.0), (Math.Round(only.Focus.X, 6), Math.Round(only.Focus.Y, 6))); // node 2, not the build
+    }
+
+    [Fact]
     public void RouteView_without_a_route_frames_the_build_and_without_positions_is_empty()
     {
         var v = RouteView.Of(Load("tree-pos.json"), new HashSet<int> { 1, 3 }, [], pad: 0);

@@ -1,0 +1,44 @@
+<Window x:Class="Poe2Assistant.App.DpsMeterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PoE2 Assistant · DPS meter" Width="420" Height="560" MinWidth="320" MinHeight="300"
+        Topmost="True" WindowStyle="ToolWindow" ShowInTaskbar="False" FontFamily="Segoe UI" FontSize="13">
+  <DockPanel Margin="10">
+    <TextBlock DockPanel.Dock="Bottom" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource WinDim}" Margin="0,8,0,0"
+               Text="Path of Building's numbers. There is no live meter: GGG's rules allow reading the screen only once per key press, and a live meter would read it many times a second." />
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock Text="Your abilities (Path of Building)" FontWeight="SemiBold" />
+        <TextBlock x:Name="AbilitiesText" FontFamily="Consolas" TextWrapping="Wrap" AutomationProperties.Name="Your abilities" />
+
+        <TextBlock Text="Party (their PoB codes)" FontWeight="SemiBold" Margin="0,10,0,0" />
+        <ListBox x:Name="PartyList" MinHeight="40" MaxHeight="160" FontFamily="Consolas" AutomationProperties.Name="Party members"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemTemplate>
+            <DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <Grid Margin="0,6,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="90" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+          </Grid.RowDefinitions>
+          <TextBlock Grid.Row="0" Grid.Column="0" Text="Name" FontSize="11" Foreground="{DynamicResource WinDim}" />
+          <TextBlock Grid.Row="0" Grid.Column="1" Text="Their PoB code" FontSize="11" Foreground="{DynamicResource WinDim}" />
+          <TextBox x:Name="MemberName" Grid.Row="1" Grid.Column="0" Margin="0,0,4,0" ToolTip="Party member's name" AutomationProperties.Name="Party member name" />
+          <TextBox x:Name="MemberCode" Grid.Row="1" Grid.Column="1" Margin="0,0,4,0" ToolTip="Their Path of Building code" AutomationProperties.Name="Party member PoB code" />
+          <Button Grid.Row="1" Grid.Column="2" Content="Add" Padding="10,2" Click="Add_Click" />
+        </Grid>
+        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+          <Button Content="Remove selected" Padding="10,2" Click="Remove_Click" />
+          <TextBlock x:Name="PartyStatus" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource WinDim}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

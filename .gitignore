@@ -425,6 +425,11 @@ test-results/
 # Mac bundle stuff
 *.dmg
 *.app
+# ...but not the WPF project folder, whose name ends in .App
+!/src/Poe2Assistant.App/
+# Source folders whose names match the generic build-output rules above (Win32/, logs/)
+!/src/Poe2Assistant.App/Win32/
+!/src/Poe2Assistant.Core/Logs/
 
 # content below from: https://github.com/github/gitignore/blob/master/Global/macOS.gitignore
 # General

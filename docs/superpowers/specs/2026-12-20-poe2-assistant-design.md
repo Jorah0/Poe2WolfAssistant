@@ -155,7 +155,7 @@ and unknown ones are dropped.
 - **Detailed tier: Claude**. Runs only on request: the Alt+Shift+A full report, or the "Ask Claude" button for a
   specific question.
   - Official Anthropic C# SDK, `claude-opus-5-5`, adaptive thinking, effort `high`, streaming.
-  - Web search tool `web_search_20260318`, allowed domains only: `poe2wiki.net`, `pathofexile.com`, `poe2db.tw`,
+  - Web search tool `web_search_20260318`, allowed domains only: `poe2wiki.net`, `poe2db.tw`,
     `poe.ninja`, `maxroll.gg`, `mobalytics.gg`. Max 5 uses. This covers "cross-reference with the most recent info";
     the local tier has no web access.
   - Server-side refusal fallbacks (`fallbacks: "default"`) on; prompt caching on the build/tree context.
@@ -267,13 +267,13 @@ user selected.
   share a daily token budget (default 300,000; the agent stops for the day when it is spent). Claude spend also shows in $.
 
 **Tools the agent may call (read and advise only, nothing touches the game):**
-`get_build_state` (the report text: header, stats with sources, guide line, session), `get_patch_notes` (newest posts
-tagged "patch-notes" on pathofexile2.com's community pages, read from their public JSON
-`https://pathofexile2.com/internal-api/community/posts?tags[]=patch-notes&sort=new`; checked 2026-12-20: since 1.0 the
-old "Early Access Patch Notes" forum 2212 is frozen), `read_page(url, find?)` (HTTPS only; pathofexile2.com,
-pathofexile.com, poe2db.tw, poe2wiki.net, maxroll.gg, mobalytics.gg, poe.ninja; a pathofexile2.com community post is
-read from its JSON; `find` keeps only lines mentioning given words, since a content update is ~250k characters; text
-capped at 15,000 characters; a forum thread is cut to its first post). At most 8 tool rounds per run. The prompt also
+`get_build_state` (the report text: header, stats with sources, guide line, session), `get_patch_notes` (the newest
+"Version x.y.z" pages of the PoE2 wiki, which carry GGG's notes and hotfixes, read through its MediaWiki API
+`https://www.poe2wiki.net/api.php` (search, then `action=parse` for the text). GGG's pathofexile2.com internal-api
+feed was dropped on 2026-12-21: GGG's developer policy allows only its documented API and data exports, and the
+app never fetches pathofexile.com or pathofexile2.com pages (`Web` refuses those hosts)), `read_page(url, find?)`
+(HTTPS only; poe2db.tw, poe2wiki.net, maxroll.gg, mobalytics.gg, poe.ninja; `find` keeps only lines mentioning given
+words, since a content update is ~250k characters; text capped at 15,000 characters). At most 8 tool rounds per run. The prompt also
 carries the build text and the patch's own text (first 6,000 characters), so a small model can't skip either.
 A patch note always ends with the patch's link, added by the app: a small local model can reword a patch line wrongly
 (seen live with mistral-small3.2:24b), and the link lets the player check.
@@ -456,15 +456,34 @@ No input to the game, no memory reading, no game-file changes; screen reads stay
 Owner's answers: **both** meters; shown in **its own small window**.
 - **No true per-hit meter.** PoE2 writes no combat log, so per-hit damage would need game memory or network capture, which
   GGG bans. Not built.
-- **Measured (live):** while the meter window is open and PoE2 is in front, the app reads a thin top-centre strip of the
-  game window (the boss health bar, pixels only) 4 times a second. It finds the longest run of health-red pixels, and treats
-  the widest run seen in a fight as 100%. It shows the bar's %, % of boss life per second, time to kill and fight time. In a group this is
-  the party's combined damage, because the screen doesn't split it. A fight ends when no bar is seen for 3 s. The last 10 fights are kept
-  in memory (start, % dealt, seconds, %/s). Region and colour thresholds are settings. The defaults are my 4K guess and stay
-  unverified until a real screenshot is checked.
+- **Measured (live): removed 2026-12-21.** It read the boss health bar 4 times a second; GGG's developer policy allows a
+  screen read only once per manual key press, so the app has no timed screen reads at all, and the auras' shared frame
+  sampler (`GameFrameSampler`) takes one frame only when a hotkey is pressed (the "Tree" highlight). The pure boss-bar
+  code (`BossBar`, `FightMeter`, `BossBarRegion`) stays in Core with its tests, unused by the app, in case GGG's policy
+  ever allows it.
 - **Calculated:** PoB's `FullDPSSkill` lines per ability (only skills ticked "Include in Full DPS" in PoB), with each one's share. When
   there are none, PoB's main-skill DPS is shown. **Party:** the owner pastes party members' PoB codes (name + code, saved in settings).
   Each row shows class, level, DPS, life and ES. An unreadable code shows its error on its row.
 - Approaches: (a) boss-bar pixels + PoB (picked: no ban risk); (b) memory/packet meter (refused: cheating); (c) OCR of
   damage numbers (PoE2 shows none by default).
-- Builder's calls: capture only while the window is open (no cost otherwise); the window is topmost, draggable, resizable.
+- Builder's calls: the window is topmost, draggable, resizable; it reads no pixels.
+
+## Later work (2026-12-21, owner requests)
+
+- Character autodetection, tips mid-play without a PoB code, Path of Building sync and the full passive tree: see
+  [2026-12-21-character-autodetect-design.md](2026-12-21-character-autodetect-design.md).
+- No doubles: a scan that found nothing new isn't saved to history twice; the update agent doesn't keep or show the same
+  note twice, and doesn't queue the same update twice.
+- The PoE2-only local model (PoE2 Coach, for Ollama): [training/README.md](../../../training/README.md).
+- Mechanic auras over the character and the glow on the in-game passive tree:
+  [2026-12-21-auras-and-tree-highlight-design.md](2026-12-21-auras-and-tree-highlight-design.md).
+- Talent tracker (owner approved 2026-12-21): the loaded guide decides what is "supposed to be taken". Its stage's
+  talents still to take, in take order (each once it touches the tree), get green numbers on the Passive route tree;
+  the next one glows. The rest of the stage gets a green ring; taken talents the stage doesn't use get a red ring.
+  The AI's picks stay blue ("AI 1…") and never look like the guide's; with the same talent the guide wins. Without
+  a guide the AI's picks alone are the route. "Ask local AI" runs the local model at once, past its usual wait.
+- Aura-style displays (owner asked for the feel of WoW's WeakAuras, our own look): the overlay and the Passive route
+  tab show the tracker as a stage progress bar and talent tiles shaped by kind (circle, big circle for a notable,
+  diamond for a keystone) with order badges, green for the guide and blue for the AI; warnings are amber alert boxes.
+  The next talent's glow pulses three times only when it changes, and not at all with Windows animations off, so the
+  overlay never animates endlessly over the game. Not built: a user editor for custom auras (triggers, layouts).

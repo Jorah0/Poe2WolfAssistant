@@ -9,36 +9,34 @@ namespace Poe2Assistant.Tests;
 
 public class PatchFeedTests
 {
-    static readonly string Feed = File.ReadAllText(Path.Combine("Fixtures", "poe2-patch-notes.json"));
+    static readonly string Feed = File.ReadAllText(Path.Combine("Fixtures", "poe2wiki-versions.json"));
 
     [Fact]
-    public void Patch_notes_are_read_newest_first_with_their_text()
+    public void Patch_pages_are_read_from_the_wiki_newest_first()
     {
         var t = PatchFeed.Parse(Feed);
-        Assert.Equal([15409, 15301, 12865, 683], t.Select(x => x.Id));
-        Assert.Equal("1.0.0c Hotfix 4", t[1].Title);
-        Assert.Equal("https://pathofexile2.com/community/post/15301", t[1].Url);
-        Assert.Contains("Fixed a bug where Cyclone would ignore chilled ground.\n", t[1].Text);
-        Assert.StartsWith("Content Update 1.0.0", t[3].Title);
+        Assert.Equal([42958, 42952, 42271], t.Select(x => x.Id)); // "Version history" isn't a patch; duplicates go
+        Assert.Equal("Version 1.0.0b", t[1].Title);
+        Assert.Equal("https://www.poe2wiki.net/wiki/Version_1.0.0b", t[1].Url);
+        Assert.StartsWith("https://www.poe2wiki.net/api.php?", PatchFeed.ListUrl);
+    }
+
+    [Fact]
+    public void A_wiki_page_is_read_as_text()
+    {
+        var text = PatchFeed.ParseText("""{"parse":{"title":"Version 1.0.1","pageid":43100,"text":"<div><h2>Patch notes</h2><ul><li>Fireball deals 10% less damage.</li></ul></div>"}}""");
+        Assert.Contains("Fireball deals 10% less damage.", text);
+        Assert.DoesNotContain("<li>", text);
     }
 
     [Theory]
+    [InlineData("Version 1.0.0c", true)]
     [InlineData("1.0.0c Patch Notes", true)]
     [InlineData("1.0.0c Hotfix 5", true)]
     [InlineData("Content Update 1.0.0 – Path of Exile 2: Full Release", true)]
     [InlineData("1.0.0c Restart", false)]
     [InlineData("Server Maintenance", false)]
     public void Only_posts_that_change_the_game_count(string title, bool changes) => Assert.Equal(changes, PatchFeed.ChangesGame(title));
-
-    [Fact]
-    public void Forum_thread_text_stops_at_the_first_post()
-    {
-        var html = "<html><head><title>x</title></head><body><div class=\"content\">0.5.5h Patch Notes Fixed Cinder Spider</div>"
-                 + "<div>Posted by Kieren_GGG on Nov 17, 2026</div><div>first reply text</div></body></html>";
-        var text = PatchFeed.FirstPost(html);
-        Assert.Contains("Fixed Cinder Spider", text);
-        Assert.DoesNotContain("first reply", text);
-    }
 }
 
 public class OpenAiChatModelTests
@@ -171,6 +169,8 @@ public class AgentToolsTests
     [Theory]
     [InlineData("https://evil.example/x")]
     [InlineData("http://www.pathofexile.com/forum")]
+    [InlineData("https://www.pathofexile.com/forum/view-thread/4030000")] // GGG allows only its documented API
+    [InlineData("https://pathofexile2.com/community/post/15301")]
     [InlineData("file:///c:/windows/win.ini")]
     [InlineData("https://pathofexile.com.evil.example/x")]
     public async Task Read_page_only_opens_https_pages_on_poe_sites(string url)
@@ -182,36 +182,12 @@ public class AgentToolsTests
     }
 
     [Fact]
-    public async Task Read_page_cuts_a_forum_thread_to_its_first_post()
-    {
-        var fake = new FakeHttp().Reply(HttpStatusCode.OK, "<body><div>3.30.0f Patch Notes Fireball deals 10% less damage</div><div>Posted by Kieren_GGG</div><div>reply</div></body>");
-        var result = await Tool(fake.Client(), "read_page").Run(new JsonObject { ["url"] = "https://www.pathofexile.com/forum/view-thread/4030000" }, default);
-        Assert.Contains("10% less damage", result);
-        Assert.DoesNotContain("reply", result);
-    }
-
-    [Fact]
-    public async Task Read_page_reads_a_poe2_community_post_through_its_json_and_can_filter_lines()
-    {
-        var fake = new FakeHttp().Reply(HttpStatusCode.OK, File.ReadAllText(Path.Combine("Fixtures", "poe2-post.json")))
-                                 .Reply(HttpStatusCode.OK, File.ReadAllText(Path.Combine("Fixtures", "poe2-post.json")));
-        var tool = Tool(fake.Client(), "read_page");
-        var all = await tool.Run(new JsonObject { ["url"] = "https://pathofexile2.com/community/post/15301" }, default);
-        Assert.Equal("https://pathofexile2.com/internal-api/community/posts/15301", fake.Requests[0].Request.RequestUri!.ToString());
-        Assert.Contains("Vermin Lord", all);
-        var some = await tool.Run(new JsonObject { ["url"] = "https://pathofexile2.com/community/post/15301", ["find"] = "cyclone, flask" }, default);
-        Assert.Contains("chilled ground", some);
-        Assert.Contains("Flask Charges", some);
-        Assert.DoesNotContain("Vermin Lord", some);
-    }
-
-    [Fact]
     public async Task Patch_notes_tool_lists_the_newest_game_changes()
     {
-        var fake = new FakeHttp().Reply(HttpStatusCode.OK, File.ReadAllText(Path.Combine("Fixtures", "poe2-patch-notes.json")));
+        var fake = new FakeHttp().Reply(HttpStatusCode.OK, File.ReadAllText(Path.Combine("Fixtures", "poe2wiki-versions.json")));
         var result = await Tool(fake.Client(), "get_patch_notes").Run([], default);
-        Assert.Contains("1.0.0c Hotfix 5", result);
-        Assert.Contains("community/post/15409", result);
+        Assert.Contains("42958 | Version 1.0.0c | https://www.poe2wiki.net/wiki/Version_1.0.0c", result);
+        Assert.DoesNotContain("Version history", result);
         Assert.Equal(PatchFeed.ListUrl, fake.Requests[0].Request.RequestUri!.ToString());
     }
 
@@ -222,20 +198,18 @@ public class AgentToolsTests
 
 public class UpdateMonitorTests
 {
-    static readonly string Forum = File.ReadAllText(Path.Combine("Fixtures", "poe2-patch-notes.json"));
+    static readonly string Forum = File.ReadAllText(Path.Combine("Fixtures", "poe2wiki-versions.json"));
     const string Trees = """[{"name":"0_5","type":"dir"},{"name":"1_0","type":"dir"},{"name":"legion","type":"dir"},{"name":"spec.lua","type":"file"}]""";
 
     static string ForumWith(params (int Id, string Title)[] rows)
     {
         var root = JsonNode.Parse(Forum)!;
-        foreach (var r in rows)
-            root["data"]!.AsArray().Add(new JsonObject
-            {
-                ["id"] = r.Id, ["title"] = r.Title, ["locale"] = "en_US",
-                ["content"] = JsonNode.Parse($$"""{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"{{r.Title}}: Fireball deals 10% less damage."}]}]}"""),
-            });
+        foreach (var r in rows) root["query"]!["search"]!.AsArray().Add(new JsonObject { ["ns"] = 0, ["pageid"] = r.Id, ["title"] = r.Title });
         return root.ToJsonString();
     }
+
+    static string PageText(string title) =>
+        new JsonObject { ["parse"] = new JsonObject { ["title"] = title, ["text"] = $"<div><p>{title}: Fireball deals 10% less damage.</p></div>" } }.ToJsonString();
 
     [Fact]
     public async Task First_check_only_records_a_baseline()
@@ -244,7 +218,7 @@ public class UpdateMonitorTests
         var fake = new FakeHttp().Reply(HttpStatusCode.OK, Forum).Reply(HttpStatusCode.OK, Trees);
         var f = await new UpdateMonitor(fake.Client(), state, "0.2.0").CheckAsync(null, null, null, default);
         Assert.Empty(f.Triggers);
-        Assert.Equal(15409, state.LastPatchThread);
+        Assert.Equal(42958, state.LastPatchPage);
         Assert.Equal("1_0", state.TreeVersion);
         Assert.Equal(UpdateMonitor.TreeVersionsUrl, fake.Requests[1].Request.RequestUri!.ToString());
     }
@@ -252,25 +226,27 @@ public class UpdateMonitorTests
     [Fact]
     public async Task New_patch_notes_and_tree_data_become_triggers_but_restarts_do_not()
     {
-        var state = new AgentState { LastPatchThread = 15409, TreeVersion = "1_0" };
+        var state = new AgentState { LastPatchPage = 42958, TreeVersion = "1_0" };
         var fake = new FakeHttp()
-            .Reply(HttpStatusCode.OK, ForumWith((16002, "1.0.1 Patch Notes"), (16001, "1.0.1 Restart")))
+            .Reply(HttpStatusCode.OK, ForumWith((43002, "Version 1.0.1"), (43001, "Version history 2")))
+            .Reply(HttpStatusCode.OK, PageText("Version 1.0.1"))
             .Reply(HttpStatusCode.OK, Trees.Replace("1_0", "1_1"));
         var f = await new UpdateMonitor(fake.Client(), state, "0.2.0").CheckAsync(null, null, null, default);
-        var patch = Assert.Single(f.Triggers, t => t.Facts.Contains("community/post/16002"));
+        var patch = Assert.Single(f.Triggers, t => t.Facts.Contains("wiki/Version_1.0.1"));
         Assert.Equal(TriggerKind.Patch, patch.Kind);
-        Assert.Contains("1.0.1 Patch Notes", patch.Headline);
+        Assert.Contains("Version 1.0.1", patch.Headline);
+        Assert.Equal(PatchFeed.TextUrl(43002), fake.Requests[1].Request.RequestUri!.ToString());
         Assert.Contains("Fireball deals 10% less damage", patch.Facts);
         Assert.Contains(f.Triggers, t => t.Kind == TriggerKind.Patch && t.Headline.Contains("1_1"));
         Assert.Equal(2, f.Triggers.Count);
-        Assert.Equal(16002, state.LastPatchThread);
+        Assert.Equal(43002, state.LastPatchPage);
         Assert.Equal("1_1", state.TreeVersion);
     }
 
     [Fact]
     public async Task A_changed_guide_is_returned_with_what_changed()
     {
-        var state = new AgentState { LastPatchThread = 15409, TreeVersion = "1_0" };
+        var state = new AgentState { LastPatchPage = 42958, TreeVersion = "1_0" };
         var fake = new FakeHttp().Reply(HttpStatusCode.OK, Forum).Reply(HttpStatusCode.OK, Trees);
         var old = new Guide("Fireball", "https://pobb.in/A", [new GuideStage("Main", [1, 2], ["Fireball"], [])], "");
         var neu = old with { Stages = [new GuideStage("Main", [1, 2, 3], ["Fireball", "Firestorm"], [])] };
@@ -286,20 +262,20 @@ public class UpdateMonitorTests
     [Fact]
     public async Task An_unchanged_guide_or_a_failed_check_is_quiet()
     {
-        var state = new AgentState { LastPatchThread = 15409, TreeVersion = "1_0" };
+        var state = new AgentState { LastPatchPage = 42958, TreeVersion = "1_0" };
         var fake = new FakeHttp().Throw(new HttpRequestException("down")).Reply(HttpStatusCode.OK, Trees);
         var g = new Guide("Fireball", "https://pobb.in/A", [new GuideStage("Main", [1, 2], ["Fireball"], [])], "");
         var f = await new UpdateMonitor(fake.Client(), state, "0.2.0").CheckAsync(g, (_, _) => Task.FromResult(g), null, default);
         Assert.Empty(f.Triggers);
         Assert.Null(f.NewGuide);
         Assert.Contains(f.Errors, e => e.Contains("down"));
-        Assert.Equal(15409, state.LastPatchThread);
+        Assert.Equal(42958, state.LastPatchPage);
     }
 
     [Fact]
     public async Task A_newer_release_is_offered_once()
     {
-        var state = new AgentState { LastPatchThread = 15409, TreeVersion = "1_0" };
+        var state = new AgentState { LastPatchPage = 42958, TreeVersion = "1_0" };
         const string release = """{"tag_name":"v0.3.0","html_url":"https://github.com/x/y/releases/tag/v0.3.0","assets":[{"name":"notes.txt","browser_download_url":"https://github.com/x/y/releases/download/v0.3.0/notes.txt"},{"name":"Poe2Assistant-Setup-0.3.0.exe","browser_download_url":"https://github.com/x/y/releases/download/v0.3.0/Poe2Assistant-Setup-0.3.0.exe"}]}""";
         var fake = new FakeHttp().Reply(HttpStatusCode.OK, Forum).Reply(HttpStatusCode.OK, Trees).Reply(HttpStatusCode.OK, release)
                                  .Reply(HttpStatusCode.OK, Forum).Reply(HttpStatusCode.OK, Trees).Reply(HttpStatusCode.OK, release);
@@ -383,15 +359,15 @@ public class UpdateAgentTests
     }
 
     static readonly DateTimeOffset Now = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
-    static readonly AgentTrigger Patch = new(TriggerKind.Patch, "New PoE2 patch: 1.0.1 Patch Notes", "https://www.pathofexile.com/forum/view-thread/4030002");
+    static readonly AgentTrigger Patch = new(TriggerKind.Patch, "New PoE2 patch: 1.0.1 Patch Notes", "https://www.poe2wiki.net/wiki/Version_1.0.1");
     static readonly AgentTrigger Levelled = new(TriggerKind.Character, "Character: reached level 50", "reached level 50");
 
     [Fact]
     public async Task A_model_note_about_a_patch_ends_with_the_patch_link_so_the_player_can_check_it()
     {
-        var linked = Patch with { Link = "https://pathofexile2.com/community/post/15301" };
+        var linked = Patch with { Link = "https://www.poe2wiki.net/wiki/Version_1.0.1" };
         var n = await new UpdateAgent(new FakeModel("Cyclone changed\nCyclone now ignores chilled ground"), [], new AgentState(), 300_000).RunAsync(linked, Now, default);
-        Assert.EndsWith("\nPatch notes: https://pathofexile2.com/community/post/15301", n!.Body);
+        Assert.EndsWith("\nPatch notes: https://www.poe2wiki.net/wiki/Version_1.0.1", n!.Body);
     }
 
     [Fact]
@@ -411,7 +387,7 @@ public class UpdateAgentTests
         var n = await new UpdateAgent(model, [], state, 300_000).RunAsync(Patch, Now, default);
         Assert.Equal("Fireball lost 10% damage", n!.Headline);
         Assert.Equal("Re-check your DPS in PoB.", n.Body);
-        Assert.Contains("4030002", model.LastUser);
+        Assert.Contains("Version_1.0.1", model.LastUser);
         Assert.Same(n, Assert.Single(state.Notes));
     }
 
@@ -475,19 +451,34 @@ public class UpdateAgentTests
     }
 
     [Fact]
+    public async Task The_same_finding_is_not_noted_twice()
+    {
+        var state = new AgentState();
+        var agent = new UpdateAgent(new FakeModel("Cyclone changed\nRe-export from PoB"), [], state, 300_000);
+        Assert.NotNull(await agent.RunAsync(Patch, Now, default));
+        Assert.Null(await agent.RunAsync(Patch, Now.AddHours(1), default));
+        Assert.Single(state.Notes);
+        Assert.NotNull(await new UpdateAgent(new FakeModel("Cyclone changed\nSwap to a new gem"), [], state, 300_000).RunAsync(Patch, Now, default));
+        Assert.Equal(2, state.Notes.Count);
+        state.Hold([Patch, Patch]);
+        state.Hold([Patch]);
+        Assert.Single(state.TakeHeld());
+    }
+
+    [Fact]
     public void State_survives_a_save_and_a_corrupt_file_starts_clean()
     {
         var dir = Directory.CreateTempSubdirectory().FullName;
         var path = Path.Combine(dir, "agent-state.json");
-        var s = new AgentState { LastPatchThread = 5, TreeVersion = "1_0" };
+        var s = new AgentState { LastPatchPage = 5, TreeVersion = "1_0" };
         s.Notes.Add(new AgentNote(TriggerKind.Guide, "h", "b", Now));
         s.Save(path);
         var back = AgentState.Load(path);
-        Assert.Equal(5, back.LastPatchThread);
+        Assert.Equal(5, back.LastPatchPage);
         Assert.Equal("h", back.Notes.Single().Headline);
 
         File.WriteAllText(path, "{not json");
-        Assert.Null(AgentState.Load(path).LastPatchThread);
+        Assert.Null(AgentState.Load(path).LastPatchPage);
         Assert.True(File.Exists(path + ".bad"));
     }
 }

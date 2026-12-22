@@ -1,0 +1,52 @@
+<Window x:Class="Poe2Assistant.App.SetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PoE2 Assistant · Setup" Width="760" Height="720" MinWidth="520" MinHeight="480"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="13">
+  <DockPanel Margin="14">
+    <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,10"
+               Text="Every step is optional: skip what you don't need. When something isn't set up, the assistant falls back to the next thing that works, and the summary at the bottom says what that is." />
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+      <Button x:Name="RecheckButton" Content="Check again" Padding="12,4" Margin="0,0,8,0" Click="Recheck_Click" />
+      <Button Content="Done" Padding="18,4" IsDefault="True" Click="Done_Click" />
+    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock Text="1. Game and character" FontWeight="SemiBold" />
+        <TextBlock x:Name="GameStatus" TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,2,0,4" />
+        <Button Content="Open Settings (PoE2 folder, character name)" HorizontalAlignment="Left" Padding="10,3" Margin="0,0,0,12" Click="Settings_Click" />
+
+        <TextBlock Text="2. Local AI on this PC (free; routine tips and the full review)" FontWeight="SemiBold" />
+        <TextBlock x:Name="LocalStatus" TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,2,0,4" />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+          <Button x:Name="InstallButton" Content="Install Ollama" Padding="10,3" Margin="0,0,8,0" Click="Install_Click"
+                  ToolTip="Downloads OllamaSetup.exe from ollama.com, checks it is signed by Ollama Inc., then opens its installer" />
+          <Button x:Name="PullButton" Content="Download models" Padding="10,3" Click="Pull_Click" />
+        </StackPanel>
+        <TextBlock x:Name="Progress" TextWrapping="Wrap" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite" />
+
+        <TextBlock Text="3. Cloud AI (optional; costs money)" FontWeight="SemiBold" />
+        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,2,0,4"
+                   Text="Claude writes the detailed report (Alt+Shift+A): sign in once with  ant auth login  in a terminal, or set ANTHROPIC_API_KEY. In Settings → AI agent you can instead pick an OpenAI-compatible service with its prices, and set the daily cap for when the local AI is down." />
+        <Button Content="Open Settings (AI agent, prices, daily cap)" HorizontalAlignment="Left" Padding="10,3" Margin="0,0,0,12" Click="Settings_Click" />
+
+        <TextBlock Text="4. GGG live character data (optional)" FontWeight="SemiBold" />
+        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,2,0,4"
+                   Text="Needs the client_id GGG issues you (ask oauth@grindinggear.com). Paste it in Settings and press Sign in to GGG." />
+        <Button Content="Open Settings (GGG)" HorizontalAlignment="Left" Padding="10,3" Margin="0,0,0,12" Click="Settings_Click" />
+
+        <TextBlock Text="5. Your build" FontWeight="SemiBold" />
+        <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,2,0,4"
+                   Text="Paste your Path of Building code in Settings, then pick your mitigation, damage type and priority on the Planner's Build math tab." />
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+          <Button Content="Open Settings (PoB code)" Padding="10,3" Margin="0,0,8,0" Click="Settings_Click" />
+          <Button Content="Open Planner" Padding="10,3" Click="Planner_Click" />
+        </StackPanel>
+
+        <TextBlock Text="What will be used, and what takes over" FontWeight="SemiBold" />
+        <TextBox x:Name="Summary" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Margin="0,4,0,0"
+                 AutomationProperties.Name="Setup summary" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

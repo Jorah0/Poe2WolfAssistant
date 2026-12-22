@@ -46,9 +46,13 @@ public sealed class ScanHistory
         return new(path, cap, list);
     }
 
-    /// <summary>Adds a scan and saves it. Returns why saving failed, or null.</summary>
+    /// <summary>
+    /// Adds a scan and saves it. Returns why saving failed, or null. A scan that found exactly what the last one did
+    /// (only its time and source differ: idle in town) isn't saved again, so the trends aren't weighted by idling.
+    /// </summary>
     public string? Append(HistoryEntry entry)
     {
+        if (_entries.Count > 0 && _entries[^1] is var last && entry with { At = last.At, Source = last.Source } == last) return null;
         _entries.Add(entry);
         try
         {

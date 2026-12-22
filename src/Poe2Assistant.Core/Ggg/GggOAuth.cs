@@ -6,7 +6,7 @@ namespace Poe2Assistant.Core.Ggg;
 public sealed record TokenSet(string AccessToken, string RefreshToken, DateTimeOffset ExpiresAt);
 
 /// <summary>GGG OAuth 2.1 for a desktop (public) client: authorization code + PKCE, no client secret.</summary>
-public sealed class GggOAuth(HttpClient http, string clientId)
+public sealed class GggOAuth(HttpClient http, string clientId, string? userAgent = null)
 {
     public const string Scope = "account:profile account:characters";
     const string AuthorizeEndpoint = "https://www.pathofexile.com/oauth/authorize";
@@ -36,7 +36,9 @@ public sealed class GggOAuth(HttpClient http, string clientId)
 
     async Task<TokenSet> PostAsync(Dictionary<string, string> form, DateTimeOffset now, CancellationToken ct)
     {
-        using var resp = await http.PostAsync(TokenEndpoint, new FormUrlEncodedContent(form), ct);
+        using var req = new HttpRequestMessage(HttpMethod.Post, TokenEndpoint) { Content = new FormUrlEncodedContent(form) };
+        if (userAgent is not null) req.Headers.TryAddWithoutValidation("User-Agent", userAgent); // GGG's identifiable User-Agent rule
+        using var resp = await http.SendAsync(req, ct);
         if ((int)resp.StatusCode is 400 or 401 or 403)
             throw new ApiAuthException($"GGG sign-in failed ({(int)resp.StatusCode}): {await resp.Content.ReadAsStringAsync(ct)}");
         resp.EnsureSuccessStatusCode();

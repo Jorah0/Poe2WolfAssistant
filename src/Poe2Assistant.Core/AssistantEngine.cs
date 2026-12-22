@@ -27,7 +27,7 @@ public sealed class AssistantEngine(
     static readonly TimeSpan LocalInterval = TimeSpan.FromMinutes(2);
     const int MaxNotices = 5, MaxEvents = 10;
 
-    readonly StatBoard _board = new();
+    StatBoard _board = new();
     readonly AdvisorGate _gate = new(LocalInterval);
     readonly List<string> _notices = [];
     readonly List<string> _events = [];
@@ -104,8 +104,30 @@ public sealed class AssistantEngine(
 
     bool IsMe(string name) => string.IsNullOrWhiteSpace(characterName) || string.Equals(name, characterName, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The character's name came from detection, not from Settings: the overlay header says so.</summary>
+    public bool CharacterDetected { get; set; }
+
+    /// <summary>Bumped on a character switch: a PoB load or AI answer that started before it is dropped.</summary>
+    int _generation;
+
+    /// <summary>
+    /// Another character is played: forget everything of the previous one (build, tree, live API data, stats, tips,
+    /// events). Guide, checklist, history and profile are set again by the app. A Claude cost already spent is kept.
+    /// </summary>
+    public void SwitchCharacter(IAdvisor newLocal, SessionTracker newSession, string? newCharacterName)
+    {
+        _generation++;
+        (_build, _tree, _frontier, _treeWarning, _report) = (null, null, [], null, null);
+        (_api, _apiFingerprint, _lastLocal, _lastClaude, _localStale) = (null, null, null, null, false);
+        _board = new();
+        _ocrSeen.Clear();
+        _events.Clear();
+        Reconfigure(newLocal, newSession, newCharacterName);
+    }
+
     public void OnLogEvent(LogEvent e, DateTimeOffset now)
     {
+        if (e is ZoneEntered same && same.Zone == session.Zone) return; // PoE2 logs the same scene more than once
         session.Apply(e);
         switch (e)
         {
@@ -130,9 +152,11 @@ public sealed class AssistantEngine(
         Changed?.Invoke();
     }
 
-    public async Task OnPobCodeAsync(string code, DateTimeOffset now, CancellationToken ct)
+    /// <summary>Loads a PoB code. False when the character switched while the tree loaded: nothing was changed.</summary>
+    public async Task<bool> OnPobCodeAsync(string code, DateTimeOffset now, CancellationToken ct)
     {
         var b = PobCode.Decode(code); // throws before anything changes
+        var gen = _generation;
 
         IReadOnlyList<FrontierNode> frontier = [];
         PassiveTree? loaded = null;
@@ -149,6 +173,7 @@ public sealed class AssistantEngine(
             warning = $"passive tree data unavailable ({e.Message}); node picks disabled";
         }
 
+        if (gen != _generation) return false; // another character now: this build isn't theirs
         if (_build?.Fingerprint != b.Fingerprint) _board.BuildChanged(now);
         _build = b;
         _buildAt = now;
@@ -166,6 +191,7 @@ public sealed class AssistantEngine(
 
         Changed?.Invoke();
         TriggerLocal(AdviceKind.FullAnalysis, now);
+        return true;
     }
 
     public void OnApiCharacter(ApiCharacter c, DateTimeOffset now)
@@ -243,8 +269,63 @@ public sealed class AssistantEngine(
     /// <summary>The guide stage being compared against (pinned or picked by progress), or null.</summary>
     public string? GuideStage => Progress?.Stage;
 
-    GuideProgress? Progress => _guide is not null && _build is not null && _tree is not null
+    /// <summary>The build against the guide's stage (path, off-guide nodes, progress), or null without a guide, build or tree.</summary>
+    public GuideProgress? Progress => _guide is not null && _build is not null && _tree is not null
         ? GuideCompare.Compare(_build, _guide, _tree, _guideStagePin) : null;
+
+    TalentTracker? Tracker(GuideProgress? p)
+    {
+        // the AI tile is for picks the guide doesn't make at all: one the guide takes later would read as a rival
+        var guide = p?.Path.ToHashSet() ?? [];
+        var pick = Checklist?.Items.FirstOrDefault(i => i is { Kind: ChecklistKind.Passive, Done: false, NodeId: { } id } && !guide.Contains(id));
+        TrackerNode? ai = pick is { NodeId: { } pid }
+            ? _tree?.Nodes.GetValueOrDefault(pid) is { } node ? new(node.Name, node.Kind, Id: pid) : new(PickName(pick.Text), NodeKind.Small, Id: pid)
+            : null;
+        if (p is not { Stage: { } stage }) return ai is null ? null : new(null, 0, 0, [], ai, pick!.Tier);
+        return new(stage, p.Taken, p.Total, p.NextNodes.Select((n, i) => new TrackerNode(n.Name, n.Kind,
+            n.Kind is NodeKind.Notable or NodeKind.Keystone ? null : Toward(p.Path, i), n.Id)).ToList(), ai, pick?.Tier);
+    }
+
+    /// <summary>What the log and the build say, for the auras (<see cref="Auras.AuraEngine"/>).</summary>
+    public (Auras.SessionFacts Session, Auras.BuildFacts Build) AuraFacts(DateTimeOffset now)
+    {
+        var whisper = session.LastWhisper;
+        var facts = new Auras.SessionFacts(session.Zone, session.ZoneSince, session.Deaths.Count,
+            session.Deaths.Count > 0 ? session.Deaths[^1].At : null, session.Level ?? _build?.Level, session.LastLevelUp,
+            whisper?.From, whisper?.At);
+
+        var gaps = new Dictionary<string, double>();
+        foreach (var (stat, name) in new[] { (Stat.FireRes, "Fire"), (Stat.ColdRes, "Cold"), (Stat.LightningRes, "Lightning"), (Stat.ChaosRes, "Chaos") })
+        {
+            // ponytail: chaos below 0 only (as the rules engine), its 75 cap is rarely reached before endgame
+            var cap = stat == Stat.ChaosRes ? 0 : RulesEngine.ElementalCap;
+            if (_board.Get(stat)?.Value is { } v && v < cap) gaps[name] = v - cap;
+        }
+
+        var tracker = Tracker(Progress);
+        var next = tracker?.Next.FirstOrDefault() ?? tracker?.AiPick;
+        return (facts, new Auras.BuildFacts(gaps, UnspentPoints(), Checklist?.Next()?.Text, next?.Name));
+    }
+
+    // ponytail: Level - 1 only; quest points are not counted (neither BuildSnapshot nor the log has them), so this
+    // under-reports. Add the PoB point total once PobCode reads it.
+    int UnspentPoints()
+    {
+        if (_build is null) return 0;
+        var level = session.Level ?? _build.Level;
+        var spent = _build.AllocatedNodes.Count(id => _tree?.Nodes.GetValueOrDefault(id) is not { } n
+            || n.Ascendancy is null && n.Kind is not (NodeKind.ClassStart or NodeKind.AscendancyStart));
+        return Math.Max(0, level - 1 - spent);
+    }
+
+    // the first notable or keystone after place i on the guide's path: tells one "Dexterity" from the next
+    string? Toward(IReadOnlyList<int> path, int i) => path.Skip(i + 1)
+        .Select(id => _tree?.Nodes.GetValueOrDefault(id))
+        .FirstOrDefault(n => n?.Kind is NodeKind.Notable or NodeKind.Keystone)?.Name;
+
+    // "Take Heart of Flame (3 pts): why" → "Heart of Flame" (no tree data to name the node by)
+    static string PickName(string text) => text.StartsWith("Take ", StringComparison.Ordinal) && text.IndexOf(" (", StringComparison.Ordinal) is > 5 and var end
+        ? text[5..end] : text;
 
     string? GuideLine()
     {
@@ -253,7 +334,7 @@ public sealed class AssistantEngine(
             return _build is null ? $"Guide: {_guide.Title} loaded (paste your PoB code to compare)"
                  : _tree is null ? $"Guide: {_guide.Title} (passive tree data unavailable)" : $"Guide: {_guide.Title} (notes only)";
         var line = $"Guide · {stage}: {p.NodesToGo} nodes to go";
-        return p.NextNodes.FirstOrDefault() is { } n ? line + $" → next [{n.Name}]" : line;
+        return p.NextNodes.Count > 0 ? line + " → next " + string.Join(' ', p.NextNodes.Select(n => $"[{n.Name}]")) : line;
     }
 
     string? GuideContext()
@@ -298,7 +379,7 @@ public sealed class AssistantEngine(
 
     void TriggerLocal(AdviceKind kind, DateTimeOffset now)
     {
-        if (_build is null) return; // no build yet: the fixed rules still run
+        // No PoB code yet: still a tip, from level, class, zone, deaths and panel stats (marked rough on the overlay).
         if (!_gate.TryStart(now))
         {
             // Keep the most thorough request that was held back; it runs at the next allowed Tick.
@@ -309,18 +390,35 @@ public sealed class AssistantEngine(
         _pending = RunLocalAsync(Request(kind, now));
     }
 
+    /// <summary>
+    /// The player asked for the local AI's picks now (the tracker's button): a full review, past the usual wait
+    /// between runs. Says so when a run is already going.
+    /// </summary>
+    public Task AskLocalAsync(DateTimeOffset now)
+    {
+        var request = Request(AdviceKind.FullAnalysis, now); // built first: a throw here mustn't leave the gate held
+        if (!_gate.TryStart(now, ignoreInterval: true)) { _aiStatus = "local AI is already thinking, its picks come shortly"; Changed?.Invoke(); return _pending; }
+        return _pending = RunLocalAsync(request);
+    }
+
     async Task RunLocalAsync(AdviceRequest request)
     {
         _aiStatus = "local AI thinking…";
         Changed?.Invoke();
+        var gen = _generation;
         try
         {
-            _lastLocal = await local.AdviseAsync(request, CancellationToken.None);
-            MergeChecklist(_lastLocal);
-            _localStale = false;
-            _aiStatus = _lastLocal.RanOn is { } who
-                ? string.Create(CultureInfo.InvariantCulture, $"AI: {who} stood in for the local AI (${_lastLocal.CostUsd:0.000})")
-                : "local AI ok";
+            var advice = await local.AdviseAsync(request, CancellationToken.None);
+            if (gen != _generation) _aiStatus = "local AI idle"; // asked for the previous character: dropped
+            else
+            {
+                _lastLocal = advice;
+                MergeChecklist(_lastLocal);
+                _localStale = false;
+                _aiStatus = _lastLocal.RanOn is { } who
+                    ? string.Create(CultureInfo.InvariantCulture, $"AI: {who} stood in for the local AI (${_lastLocal.CostUsd:0.000})")
+                    : "local AI ok";
+            }
         }
         catch (AdvisorUnavailableException e) { _localStale = true; _aiStatus = e.Message; }
         catch (Exception e) { _localStale = true; _aiStatus = $"local AI error: {e.Message}"; }
@@ -359,11 +457,16 @@ public sealed class AssistantEngine(
         string? failed = null;
         try
         {
+            var gen = _generation;
             var advice = await claude.AdviseAsync(Request(kind, DateTimeOffset.Now) with { Question = question }, ct);
-            _lastClaude = advice;
-            if (kind == AdviceKind.FullAnalysis) MergeChecklist(advice); // an answer to a question is not a plan
-            _claudeCost += advice.CostUsd;
-            _aiStatus = $"Claude report ready (${advice.CostUsd.ToString("0.00", CultureInfo.InvariantCulture)})";
+            _claudeCost += advice.CostUsd; // paid either way
+            if (gen != _generation) _aiStatus = "Claude answered for the previous character: dropped";
+            else
+            {
+                _lastClaude = advice;
+                if (kind == AdviceKind.FullAnalysis) MergeChecklist(advice); // an answer to a question is not a plan
+                _aiStatus = $"Claude report ready (${advice.CostUsd.ToString("0.00", CultureInfo.InvariantCulture)})";
+            }
         }
         catch (AdvisorUnavailableException e) { failed = e.Message; }
         catch (OperationCanceledException) { _aiStatus = "Claude request cancelled"; }
@@ -422,7 +525,8 @@ public sealed class AssistantEngine(
         var level = _board.Get(Stat.Level)?.Value;
         var cls = _build?.ClassName ?? _api?.ClassName ?? "";
         var time = now - session.Start;
-        var header = $"Lv {(level is { } l ? Math.Round(l).ToString(CultureInfo.InvariantCulture) : "—")}{(cls.Length > 0 ? " " + cls : "")}"
+        var who = CharacterDetected && !string.IsNullOrWhiteSpace(characterName) ? $"{characterName} (detected) · " : "";
+        var header = who + $"Lv {(level is { } l ? Math.Round(l).ToString(CultureInfo.InvariantCulture) : "—")}{(cls.Length > 0 ? " " + cls : "")}"
                      + $" · {session.Zone ?? "—"} · {(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00} · deaths {session.Deaths.Count}";
 
         var warnings = new List<string>();
@@ -439,11 +543,12 @@ public sealed class AssistantEngine(
             aiLine = a.NextSteps.FirstOrDefault() ?? a.Summary;
             if (a.NodePicks.FirstOrDefault() is { } pick) aiLine += $" → [{pick.Name} {pick.PointCost}pts]";
             if (_localStale) aiLine += " (stale)";
+            else if (_build is null) aiLine += " (rough: no PoB)";
         }
 
         return new OverlayState(header, StatLines(now), warnings, RuleTips(now), aiLine, _aiStatus, _notices.ToList(),
             _lastLocal, _lastClaude, _claudeCost, GuideLine(), Checklist?.Next() is { } next ? "To do: " + next.Text : null,
-            BuildReport?.BestLine);
+            BuildReport?.BestLine, Tracker(Progress));
     }
 
     static readonly Stat[] Shown =

@@ -74,7 +74,30 @@ public static class PobCode
         var nodes = Nodes(spec);
         nodes.AddRange(add.Where(n => !nodes.Contains(n)));
         spec.SetAttributeValue("nodes", string.Join(',', nodes.Select(n => n.ToString(CultureInfo.InvariantCulture))));
+        return Encode(doc);
+    }
 
+    /// <summary>
+    /// PoB's export code for a build PoB saved to its Builds folder (the file is the same XML the code packs), so a
+    /// build saved after PoB's "Import from website" becomes a fresh code without Import/Export → Generate.
+    /// </summary>
+    public static string FromXml(string xml)
+    {
+        XDocument doc;
+        try
+        {
+            // PoB writes no DTD: refusing one means a downloaded build can't expand entities
+            using var r = System.Xml.XmlReader.Create(new StringReader(xml), new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit });
+            doc = XDocument.Load(r);
+        }
+        catch (System.Xml.XmlException e) { throw new PobCodeException($"Not a PoB build file: {e.Message}"); }
+        if (doc.Root is not { Name.LocalName: "PathOfBuilding2" } root || root.Element("Build") is null)
+            throw new PobCodeException("Not a Path of Building (PoE2) build file.");
+        return Encode(doc);
+    }
+
+    static string Encode(XDocument doc)
+    {
         using var ms = new MemoryStream();
         using (var z = new ZLibStream(ms, CompressionLevel.Optimal))
             z.Write(Encoding.UTF8.GetBytes(doc.ToString(SaveOptions.DisableFormatting)));

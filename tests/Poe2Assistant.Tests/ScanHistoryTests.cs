@@ -45,6 +45,22 @@ public class ScanHistoryTests
     }
 
     [Fact]
+    public void A_scan_that_found_nothing_new_is_not_saved_twice()
+    {
+        var path = TempFile();
+        try
+        {
+            var h = ScanHistory.Load(path);
+            h.Append(E(0, 40, dps: 8000));
+            Assert.Null(h.Append(E(5, 40, dps: 8000) with { Source = "hotkey" })); // same numbers, later: idle in town
+            h.Append(E(10, 41, dps: 8000));
+            Assert.Equal([40, 41], h.Entries.Select(x => x.Level ?? 0));
+            Assert.Equal(2, File.ReadAllLines(path).Length);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
     public void History_keeps_only_the_newest_entries_up_to_its_cap()
     {
         var path = TempFile();

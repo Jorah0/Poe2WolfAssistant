@@ -1,13 +1,35 @@
 PoE2 Assistant is installed.
 
 HOW IT RUNS WITH THE GAME
-- It starts with Windows (if you kept that option) and waits in the tray.
+- It starts with Windows (if you kept that option; tray icon -> Start with Windows turns it on
+  or off) and waits in the tray. Closing one of its windows leaves it running there: Windows
+  may keep the icon under the ^ (hidden icons) on the taskbar. Tray icon -> Exit quits it.
 - The overlay appears in the top-left while Path of Exile 2 is open and hides when you close it.
 - Run the game in Windowed Fullscreen: exclusive fullscreen hides every overlay.
 - It never changes the game's files, reads its memory, or sends keys or clicks to it.
   It only reads the game's log (logs\Client.txt), your Path of Building code, your build guide,
-  GGG's official API (once you have a client_id) and a screenshot of your Character panel
-  (Alt+Shift+S, and every 15 s while the game is in front; 0 in Settings turns that off).
+  GGG's official API (once you have a client_id) and a screenshot of your Character panel.
+  As GGG's developer rules require, the screen and the clipboard are read only once each time
+  you press a key (Alt+Shift+S, Alt+Shift+U, Alt+Shift+T, Alt+Shift+P, Scan, or Ctrl+C while collecting
+  items), never on a timer, and it doesn't read GGG's web pages.
+- Its windows (overlay, auras, DPS meter) are hidden from recordings and screenshots (OBS,
+  Discord, Print Screen) by default. Settings -> "Show the overlay in recordings" shows them.
+
+AURAS (tray icon -> Auras...)
+- Small tiles over your character for game mechanics: zone timer, level-up, deaths, whispers,
+  resistance gaps, unspent passive points, the guide's next step and talent. Alt+Shift+W turns
+  them all on or off; the Auras window turns each one on or off. Move them with Alt+Shift+O,
+  then drag.
+- Screen auras (life, mana, flasks, buffs, boss) are off and marked "not verified": where they
+  look on screen is a guess until tuned, and they get no readings while the screen may only be
+  read once per key press.
+- Tree highlight: turn it on in the Auras window, open the passive tree in game and press
+  Alt+Shift+T. The nodes to take glow on the game's own tree for a short while. When the app
+  can't place the tree for sure it draws nothing.
+- Reference shots: at the start of play the app asks for a few screenshots (normal play, buffs,
+  boss bar, the tree at three zooms, a node tooltip). Each Alt+Shift+P press saves one picture
+  and the end of Client.txt to %LOCALAPPDATA%\Poe2Assistant\reference, on this PC only (they can
+  show chat). They are used to tune the screen auras. Turn the request off in Settings.
 
 FIRST START
 The Setup window opens by itself the first time (later: tray icon -> Setup). It shows what
@@ -30,16 +52,17 @@ AI
   or set ANTHROPIC_API_KEY.
 
 DPS METER (tray icon -> DPS meter)
-- Live: reads the boss health bar at the top of the screen (pixels only, while the meter is
-  open) and shows % of boss life per second, time to kill and your last 10 fights. In a group
-  that is everyone's damage together. PoE2 has no combat log, and a per-hit meter would need
-  reading the game's memory, which gets accounts banned, so the assistant doesn't do that.
 - Your abilities: Path of Building's DPS for each skill you tick "Include in Full DPS" in PoB.
 - Party: paste party members' PoB codes to see their DPS, life and ES.
+- There is no live meter: it would have to read the screen many times a second (GGG allows
+  once per key press) or the game's memory (which gets accounts banned).
 
 HOTKEYS
 Alt+Shift+O move/lock overlay - H hide - S read Character panel - A full report -
-R refresh from GGG - U "is this an upgrade?" (Ctrl+C the item first)
+R refresh from GGG - U "is this an upgrade?" (Ctrl+C the item first) - W auras on/off -
+T tree highlight - P reference shot
 
 Your settings, guides and session history stay in %APPDATA%\Poe2Assistant and
 %LOCALAPPDATA%\Poe2Assistant; uninstalling leaves them so a reinstall keeps them.
+
+This product isn't affiliated with or endorsed by Grinding Gear Games in any way.

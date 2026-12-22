@@ -122,8 +122,8 @@ public static class FirstRun
                 + $" → game log ({(p.LogFound ? "found" : "not found: set the PoE2 folder")})",
         };
         if (s.InGameOllamaModel.Length > 0 && p.OllamaRunning) lines.Add($"While playing: local AI ({Local(s.InGameOllamaModel)})");
-        lines.Add(s.DataScanMinutes <= 0 && s.PanelReadSeconds <= 0 ? "Interval scans: off"
-            : string.Create(CultureInfo.InvariantCulture, $"Interval scans: data every {s.DataScanMinutes:0.#} min, Character panel every {s.PanelReadSeconds:0} s while playing (0 = off)"));
+        lines.Add(s.DataScanMinutes <= 0 ? "Interval scans: off"
+            : string.Create(CultureInfo.InvariantCulture, $"Interval scans: GGG and history every {s.DataScanMinutes:0.#} min (screen and clipboard only on a hotkey)"));
         return lines;
     }
 }

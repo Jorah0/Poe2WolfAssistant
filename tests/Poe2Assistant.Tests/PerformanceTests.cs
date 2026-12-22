@@ -83,7 +83,7 @@ public class PerformanceTests
         Assert.False(p.Update(gameRunning: false, gameFocused: false, T0.AddSeconds(121)));
     }
 
-    static readonly AgentTrigger PatchT = new(TriggerKind.Patch, "New PoE2 patch: 1.0.1", "1.0.1", "https://pathofexile2.com/community/post/1");
+    static readonly AgentTrigger PatchT = new(TriggerKind.Patch, "New PoE2 patch: 1.0.1", "1.0.1", "https://www.poe2wiki.net/wiki/Version_1.0.1");
     static readonly AgentTrigger Char1 = new(TriggerKind.Character, "Character: reached level 50", "reached level 50");
     static readonly AgentTrigger Char2 = new(TriggerKind.Character, "Character: reached level 55", "reached level 55");
     static readonly AgentTrigger AppT = new(TriggerKind.App, "PoE2 Assistant 0.4.0 is available", "https://github.com/x");

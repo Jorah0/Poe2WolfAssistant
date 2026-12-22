@@ -61,6 +61,25 @@ public class AgentReviewFixTests
         File.Delete(path);
     }
 
+    [Theory]
+    [InlineData("https://www.pathofexile.com/forum/view-thread/1")]
+    [InlineData("https://pathofexile2.com/internal-api/community/posts")]
+    public async Task Ggg_websites_are_never_fetched(string url)
+    {
+        var fake = new FakeHttp();
+        var e = await Assert.ThrowsAsync<FetchException>(() => Web.GetTextAsync(fake.Client(), url, 1000, default));
+        Assert.Contains("official API", e.Message);
+        Assert.Empty(fake.Requests);
+    }
+
+    [Fact]
+    public async Task A_redirect_to_a_ggg_website_is_not_followed()
+    {
+        var fake = new FakeHttp().Reply(HttpStatusCode.Found, "", r => r.Headers.Location = new Uri("https://www.pathofexile.com/forum"));
+        await Assert.ThrowsAsync<FetchException>(() => Web.GetTextAsync(fake.Client(), "https://maxroll.gg/x", 1000, default));
+        Assert.Single(fake.Requests);
+    }
+
     static AgentTool ReadPage(HttpClient http) => AgentTools.Create(http, () => "").Single(t => t.Name == "read_page");
 
     [Fact]
@@ -168,7 +187,7 @@ public class AgentReviewFixTests
     [Fact]
     public async Task A_patch_feed_that_is_not_json_does_not_stop_the_other_checks()
     {
-        var state = new AgentState { LastPatchThread = 15409 };
+        var state = new AgentState { LastPatchPage = 42958 };
         var fake = new FakeHttp().Reply(HttpStatusCode.OK, "<html>Just a moment...</html>").Reply(HttpStatusCode.OK, Trees);
         var f = await new UpdateMonitor(fake.Client(), state, "0.2.0").CheckAsync(null, null, null, default);
         Assert.Contains(f.Errors, e => e.StartsWith("Patch notes"));
@@ -178,8 +197,8 @@ public class AgentReviewFixTests
     [Fact]
     public async Task An_unreadable_saved_tree_version_is_re_baselined()
     {
-        var state = new AgentState { LastPatchThread = 15409, TreeVersion = "garbage" };
-        var fake = new FakeHttp().Reply(HttpStatusCode.OK, File.ReadAllText(Path.Combine("Fixtures", "poe2-patch-notes.json"))).Reply(HttpStatusCode.OK, Trees);
+        var state = new AgentState { LastPatchPage = 42958, TreeVersion = "garbage" };
+        var fake = new FakeHttp().Reply(HttpStatusCode.OK, File.ReadAllText(Path.Combine("Fixtures", "poe2wiki-versions.json"))).Reply(HttpStatusCode.OK, Trees);
         var f = await new UpdateMonitor(fake.Client(), state, "0.2.0").CheckAsync(null, null, null, default);
         Assert.Equal("1_0", state.TreeVersion);
         Assert.Empty(f.Triggers);
@@ -190,11 +209,11 @@ public class AgentReviewFixTests
     public void An_unreadable_state_file_gives_a_fresh_state()
     {
         var path = Path.Combine(Path.GetTempPath(), $"p2a-state-{Guid.NewGuid():N}.json");
-        File.WriteAllText(path, """{"LastPatchThread":5}""");
+        File.WriteAllText(path, """{"LastPatchPage":5}""");
         try
         {
             using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) // e.g. antivirus holds it
-                Assert.Null(AgentState.Load(path).LastPatchThread);
+                Assert.Null(AgentState.Load(path).LastPatchPage);
         }
         finally { File.Delete(path); }
     }

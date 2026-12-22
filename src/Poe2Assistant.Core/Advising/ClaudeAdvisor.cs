@@ -11,7 +11,7 @@ namespace Poe2Assistant.Core.Advising;
 public sealed class ClaudeAdvisor(AnthropicClient client) : IAdvisor
 {
     public const string Model = "claude-opus-5-5";
-    static readonly string[] Domains = ["poe2wiki.net", "pathofexile.com", "poe2db.tw", "poe.ninja", "maxroll.gg", "mobalytics.gg"];
+    static readonly string[] Domains = ["poe2wiki.net", "poe2db.tw", "poe.ninja", "maxroll.gg", "mobalytics.gg"];
 
     const string Extra = """
 

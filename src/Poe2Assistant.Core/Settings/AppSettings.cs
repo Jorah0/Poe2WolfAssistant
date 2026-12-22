@@ -12,8 +12,35 @@ public enum AgentProvider { Off, Ollama, OpenAiCompatible, Claude }
 public sealed class AppSettings
 {
     public string? GamePath { get; set; }
+    /// <summary>Typed in Settings: always wins. Blank = <see cref="DetectedCharacter"/>.</summary>
     public string? CharacterName { get; set; }
+    /// <summary>The character last detected from the game log or GGG's "current" flag (kept across restarts).</summary>
+    public string? DetectedCharacter { get; set; }
+    /// <summary>The character everything is for: the typed name, else the detected one.</summary>
+    [JsonIgnore] public string? ActiveCharacter => string.IsNullOrWhiteSpace(CharacterName) ? DetectedCharacter : CharacterName;
+    /// <summary>The last PoB code loaded, for any character (before per-character codes: the only one).</summary>
     public string? LastPobCode { get; set; }
+    /// <summary>The last PoB code per character (key: <see cref="ProfileKey"/>).</summary>
+    public Dictionary<string, string> PobCodes { get; set; } = [];
+
+    /// <summary>
+    /// That character's PoB code. Settings from before per-character codes have none stored: their single code is
+    /// used once, until the first code is saved per character. Never another character's code after that.
+    /// </summary>
+    public string? PobFor(string? character)
+    {
+        if (PobCodes.Count == 0) return LastPobCode;
+        var key = ProfileKey(character);
+        return PobCodes.FirstOrDefault(kv => string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase)).Value;
+    }
+
+    public void SetPob(string? character, string code)
+    {
+        var key = ProfileKey(character);
+        foreach (var k in PobCodes.Keys.Where(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase)).ToList()) PobCodes.Remove(k);
+        PobCodes[key] = code;
+        LastPobCode = code;
+    }
     public string OllamaModel { get; set; } = "gemma3:12b";
     /// <summary>While PoE2 is in front: a small local model, small context, unloaded after each answer (PlayMode).</summary>
     public bool LightAiWhilePlaying { get; set; } = true;
@@ -29,10 +56,13 @@ public sealed class AppSettings
     /// <summary>Show the overlay only while the PoE2 window exists.</summary>
     public bool OverlayOnlyWithGame { get; set; } = true;
     public OcrRegion Ocr { get; set; } = OcrRegion.Default4K;
-    /// <summary>Data scan (clipboard PoB code, GGG, a history entry) every this many minutes; 0 = off.</summary>
+    /// <summary>
+    /// Data scan (GGG API, a history entry) every this many minutes; 0 = off. Never the screen or the clipboard: GGG's
+    /// developer policy allows those reads only once per manual key press.
+    /// </summary>
     public double DataScanMinutes { get; set; } = 5;
-    /// <summary>While PoE2 is in front, read the Character panel every this many seconds; 0 = off.</summary>
-    public double PanelReadSeconds { get; set; } = 15;
+    /// <summary>The "still running in the tray" notice was shown (once, the first time a window closes).</summary>
+    public bool ToldClosedToTray { get; set; }
     /// <summary>Guide stage pinned per character (key: character name, "" when unset). Missing = pick by progress.</summary>
     public Dictionary<string, string> GuideStagePins { get; set; } = [];
 
@@ -82,8 +112,33 @@ public sealed class AppSettings
     {
         ["ToggleInteractive"] = "Alt+Shift+O", ["Hide"] = "Alt+Shift+H", ["Ocr"] = "Alt+Shift+S",
         ["Report"] = "Alt+Shift+A", ["Refresh"] = "Alt+Shift+R", ["Upgrade"] = "Alt+Shift+U",
-        ["Done"] = "Alt+Shift+D",
+        ["Done"] = "Alt+Shift+D", ["Auras"] = "Alt+Shift+W", ["Tree"] = "Alt+Shift+T",
+        ["Reference"] = "Alt+Shift+P",
     };
+
+    /// <summary>Master switch for the auras over the game (hotkey "Auras").</summary>
+    public bool AurasOn { get; set; } = true;
+    /// <summary>Per-aura switches the player changed (key: mechanic id); missing = the mechanic's default.</summary>
+    public Dictionary<string, bool> AuraOverrides { get; set; } = [];
+    /// <summary>Screen reads a second for the screen auras (1–10).</summary>
+    public int AuraReadsPerSecond { get; set; } = 4;
+    /// <summary>Life, mana and ES auras show below this percentage.</summary>
+    public double AuraLowPct { get; set; } = 35;
+    public double AuraScale { get; set; } = 1.0;
+    /// <summary>Centre of the aura group as fractions of the game window (default: above the character).</summary>
+    public double AuraX { get; set; } = 0.5;
+    public double AuraY { get; set; } = 0.38;
+    /// <summary>Off: our windows are hidden from screen capture, so the screen readers never see our own drawings.</summary>
+    public bool OverlayInRecordings { get; set; }
+    public Auras.ScreenLayout AuraLayout { get; set; } = Auras.ScreenLayout.Default4K;
+    /// <summary>
+    /// At the start of play, ask for reference screenshots (hotkey "Reference"). Only asks: each press takes one shot,
+    /// never a timer (GGG policy). Saved locally; may include chat.
+    /// </summary>
+    public bool ReferenceShots { get; set; } = true;
+
+    /// <summary>The player's switch for this aura if they set one, else the mechanic's default.</summary>
+    public bool IsAuraOn(Auras.Mechanic m) => AuraOverrides.TryGetValue(m.Id, out var on) ? on : m.DefaultOn;
 
     /// <summary>Look of the app's windows: one of <see cref="ThemeNames.All"/>.</summary>
     public string Theme { get; set; } = "System";
