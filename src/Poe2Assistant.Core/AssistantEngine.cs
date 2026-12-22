@@ -234,6 +234,9 @@ public sealed class AssistantEngine(
     /// <summary>Interval-scan history for this character (set by the app); its trends go to the AI.</summary>
     public History.ScanHistory? History { get; set; }
 
+    /// <summary>The newest game patch's changes (the update monitor's), added to every AI prompt.</summary>
+    public Func<Agent.PatchSummary?>? LatestPatch { get; set; }
+
     /// <summary>What the assistant knows right now, as one history entry. Unknown numbers stay null.</summary>
     public History.HistoryEntry Sample(DateTimeOffset now, string source)
     {
@@ -505,7 +508,8 @@ public sealed class AssistantEngine(
         kind, _build, _frontier,
         Enum.GetValues<Stat>().Select(_board.Get).OfType<Reading>().ToDictionary(r => r.Stat),
         _events.ToList(), RuleTips(now), GuideContext: GuideContext(),
-        MathContext: string.Join("\n", new[] { BuildReport?.PromptText(), History?.Trends() }.Where(t => !string.IsNullOrEmpty(t))) is { Length: > 0 } m ? m : null);
+        MathContext: string.Join("\n", new[] { BuildReport?.PromptText(), History?.Trends() }.Where(t => !string.IsNullOrEmpty(t))) is { Length: > 0 } m ? m : null,
+        LatestPatch: LatestPatch?.Invoke());
 
     bool ApiTreeDiffers => _api is not null && _build is not null && _apiAt >= _buildAt && !_api.Passives.SetEquals(_build.AllocatedNodes);
 

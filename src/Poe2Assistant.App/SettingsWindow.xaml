@@ -44,6 +44,7 @@
                 Content="Open the Planner when PoE2 closes (scan, checklist, route, export to PoB)" />
       <TextBlock Text="Local AI model (Ollama)" />
       <TextBox x:Name="OllamaModel" Margin="0,2,0,4" AutomationProperties.Name="Local AI model" />
+      <TextBlock x:Name="CoachLine" Foreground="{DynamicResource WinDim}" Margin="0,0,0,4" TextWrapping="Wrap" />
       <CheckBox x:Name="LightWhilePlaying" Margin="0,2,0,2" AutomationProperties.Name="Lighter AI while playing"
                 Content="Lighter AI while playing: a small model, unloaded after each answer; agent runs wait until you leave the game" />
       <StackPanel Orientation="Horizontal" Margin="0,0,0,8">

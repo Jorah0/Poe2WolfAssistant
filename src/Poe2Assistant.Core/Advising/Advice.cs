@@ -10,7 +10,7 @@ public enum AdviceKind { NextSteps, FullAnalysis, Upgrade, Question }
 public sealed record AdviceRequest(AdviceKind Kind, BuildSnapshot? Build, IReadOnlyList<FrontierNode> Frontier,
     IReadOnlyDictionary<Stat, Reading> Stats, IReadOnlyList<string> RecentEvents, IReadOnlyList<Tip> RuleTips,
     string? Question = null, string? CopiedItem = null, string? EquippedItem = null, string? GuideContext = null,
-    string? MathContext = null);
+    string? MathContext = null, Agent.PatchSummary? LatestPatch = null);
 
 public sealed record NodePick(int NodeId, string Name, string Why, int PointCost);
 

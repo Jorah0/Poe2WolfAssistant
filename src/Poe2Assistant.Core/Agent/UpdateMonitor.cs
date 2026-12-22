@@ -13,8 +13,10 @@ public sealed record UpdateFindings(IReadOnlyList<AgentTrigger> Triggers, Guide?
 /// Looks for updates: new PoE2 patch notes, new passive-tree data in Path of Building, a changed guide and a newer
 /// release of this app. The first check only records what exists, so old news is never reported.
 /// </summary>
-public sealed partial class UpdateMonitor(HttpClient http, AgentState state, string appVersion)
+public sealed partial class UpdateMonitor(HttpClient http, AgentState state, string appVersion, string? coachStampPath = null)
 {
+    public const string CoachStaleLine = "PoE2 Coach was built before this patch; it refreshes automatically when the game is closed.";
+
     public const string TreeVersionsUrl = "https://api.github.com/repos/PathOfBuildingCommunity/PathOfBuilding-PoE2/contents/src/TreeData";
     const long MaxJson = 1024 * 1024;
     const int MaxPatchesPerCheck = 3;
@@ -28,11 +30,16 @@ public sealed partial class UpdateMonitor(HttpClient http, AgentState state, str
         {
             var threads = await PatchFeed.FetchAsync(http, ct);
             if (state.LastPatchPage is { } last)
+            {
+                var coach = coachStampPath is null ? null : Advising.CoachStamp.Read(coachStampPath);
                 foreach (var t in threads.Where(t => t.Id > last && PatchFeed.ChangesGame(t.Title)).Take(MaxPatchesPerCheck).Reverse())
                 {
                     var full = await PatchFeed.WithTextAsync(http, t, ct);
-                    triggers.Add(new(TriggerKind.Patch, "New PoE2 patch: " + full.Title, PatchFacts(full), full.Url));
+                    var stale = coach?.PatchThreadId is { } built && full.Id > built ? "\n\n" + CoachStaleLine : "";
+                    triggers.Add(new(TriggerKind.Patch, "New PoE2 patch: " + full.Title, PatchFacts(full) + stale, full.Url));
+                    state.LatestPatch = PatchSummary.From(full); // oldest first, so the newest wins
                 }
+            }
             if (threads.Count > 0) state.LastPatchPage = Math.Max(state.LastPatchPage ?? 0, threads[0].Id);
         }
         catch (Exception e) when (IsFeedError(e)) { errors.Add("Patch notes: " + e.Message); }

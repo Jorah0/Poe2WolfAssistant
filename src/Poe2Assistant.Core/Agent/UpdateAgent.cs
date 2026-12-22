@@ -96,6 +96,8 @@ public sealed class AgentState
     public List<AgentNote> Notes { get; set; } = [];
     /// <summary>Updates waiting for the player to stop playing before a local model explains them.</summary>
     public List<AgentTrigger> Held { get; set; } = [];
+    /// <summary>The newest game patch's changes, for grounding advice. Older patches aren't kept.</summary>
+    public PatchSummary? LatestPatch { get; set; }
 
     /// <summary>
     /// Keeps updates for later (only the latest character change, at most 10) and returns the ones to show now: an

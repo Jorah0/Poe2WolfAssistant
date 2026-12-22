@@ -6,6 +6,19 @@ namespace Poe2Assistant.Core.Agent;
 
 public sealed record PatchThread(int Id, string Title, string Url, string Text);
 
+/// <summary>A patch cut for a prompt: its first change lines, at most <see cref="MaxLines"/> and <see cref="MaxChars"/> characters.</summary>
+public sealed record PatchSummary(int Id, string Title, string Url, string Changes)
+{
+    public const int MaxLines = 40, MaxChars = 4000;
+
+    public static PatchSummary From(PatchThread t)
+    {
+        var changes = string.Join("\n", t.Text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).Take(MaxLines));
+        if (changes.Length > MaxChars) changes = changes[..(char.IsHighSurrogate(changes[MaxChars - 1]) ? MaxChars - 1 : MaxChars)];
+        return new(t.Id, t.Title, t.Url, changes);
+    }
+}
+
 /// <summary>
 /// PoE2 patch notes from the community wiki's MediaWiki API (poe2wiki.net): one "Version x.y.z" page per patch, holding
 /// GGG's notes and that patch's hotfixes. GGG's own pathofexile2.com feed is an internal website API, which GGG's

@@ -366,6 +366,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
         _engine = new AssistantEngine(LocalAdvisor(), _claude, trees.GetAsync, session, _settings.ActiveCharacter);
         _engine.Checklist = LoadChecklist();
         _engine.History = LoadHistory();
+        _engine.LatestPatch = () => _agentState.LatestPatch;
         _engine.Profile = _settings.ProfileFor(_settings.ActiveCharacter);
         _engine.Changed += Render;
         _detector = new CharacterDetector(_settings.DetectedCharacter);
@@ -477,7 +478,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
     {
         var model = AgentModel(_settings.AgentProvider, _settings.AgentBaseUrl, _settings.AgentModel, SecretStore.Load(AgentKeyPath));
         _agent = new UpdateAgent(model, AgentTools.Create(_agentToolHttp, BuildStateText), _agentState, _settings.AgentDailyTokens, BuildStateText);
-        _monitor = new UpdateMonitor(_http, _agentState, AppVersion);
+        _monitor = new UpdateMonitor(_http, _agentState, AppVersion, CoachStamp.DefaultPath);
     }
 
     string BuildStateText()

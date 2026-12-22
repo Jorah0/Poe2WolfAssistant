@@ -6,6 +6,7 @@ Usage:
 
 Math: right when the model's answer holds the exact result (within 0.5%, or 0.15 for small numbers).
 Facts: the share of the reference answer's numbers (or, with none, its longer words) that the reply also has.
+Grounded (kind "grounded:*", questions carrying a game-data block): scored like facts, printed as a third score.
 Writes <eval.jsonl>.<model>.out.jsonl with every reply, so a score can be checked by eye.
 """
 import json
@@ -61,26 +62,36 @@ def ollama_generate(name, prompts):
     return out
 
 
+def score(rows, replies):
+    """-> ({"math": [...], "facts": [...], "grounded": [...]}, per-row output). Grounded answers are scored like facts."""
+    s, out = {"math": [], "facts": [], "grounded": []}, []
+    for r, reply in zip(rows, replies):
+        if r["kind"].startswith("math:"):
+            v, k = float(math_ok(reply, r["check"])), "math"
+        else:
+            v, k = fact_recall(reply, r["completion"][0]["content"]), "grounded" if r["kind"].startswith("grounded:") else "facts"
+        s[k].append(v)
+        out.append({"kind": r["kind"], "check": r["check"], "score": v, "reply": reply})
+    return s, out
+
+
+def summary(model, s):
+    avg = lambda k: f"{sum(s[k]) / len(s[k]):.1%}" if s[k] else "n/a"  # n/a, not 0.0%: an old eval file has no grounded rows
+    return (f"{model}: math {avg('math')} right of {len(s['math'])}, facts {avg('facts')} recall over {len(s['facts'])}, "
+            f"grounded {avg('grounded')} recall over {len(s['grounded'])}")
+
+
 def main(path, backend, model, limit=None):
     rows = [json.loads(l) for l in open(path, encoding="utf-8")]
     if limit:
-        rows = rows[::max(1, len(rows) // int(limit))][:int(limit)]  # spread over math and facts
+        rows = rows[::max(1, len(rows) // int(limit))][:int(limit)]  # spread over math, facts and grounded
     prompts = [r["prompt"] for r in rows]
     replies = hf_generate(model, prompts) if backend == "hf" else ollama_generate(model, prompts)
-    math, facts = [], []
+    s, out = score(rows, replies)
     tag = os.path.basename(model.rstrip("/\\")).replace(":", "_")
     with open(f"{path}.{tag}.out.jsonl", "w", encoding="utf-8") as f:
-        for r, reply in zip(rows, replies):
-            ref = r["completion"][0]["content"]
-            if r["kind"].startswith("math:"):
-                score = float(math_ok(reply, r["check"]))
-                math.append(score)
-            else:
-                score = fact_recall(reply, ref)
-                facts.append(score)
-            f.write(json.dumps({"kind": r["kind"], "check": r["check"], "score": score, "reply": reply}) + "\n")
-    print(f"{model}: math {sum(math) / max(1, len(math)):.1%} right of {len(math)}, "
-          f"facts {sum(facts) / max(1, len(facts)):.1%} recall over {len(facts)}")
+        f.writelines(json.dumps(o) + "\n" for o in out)
+    print(summary(model, s))
 
 
 if __name__ == "__main__":

@@ -51,6 +51,7 @@ public partial class SettingsWindow : Window
         PobCode.TextChanged += (_, _) => _pobEdited = true; // after filling it, so only the player's own edits count
         if (string.IsNullOrWhiteSpace(s.CharacterName) && s.DetectedCharacter is { } found) CharacterLabel.Text += $" · detected: {found}";
         OllamaModel.Text = s.OllamaModel;
+        CoachLine.Text = Poe2Assistant.Core.Advising.CoachStamp.Describe(Poe2Assistant.Core.Advising.CoachStamp.Read(Poe2Assistant.Core.Advising.CoachStamp.DefaultPath));
         LightWhilePlaying.IsChecked = s.LightAiWhilePlaying;
         OpenPlanner.IsChecked = s.OpenPlannerWhenGameCloses;
         ThemeBox.ItemsSource = Poe2Assistant.Core.Settings.ThemeNames.All;

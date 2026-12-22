@@ -1,8 +1,10 @@
 """Turn the downloaded poe2wiki data into chat training examples for the PoE2 Coach model.
 
-Run: python -I training/make_dataset.py F:/Poe2Assistant-training/data
-Writes train.jsonl and eval.jsonl next to the data: {"prompt": [system, user], "completion": [assistant], "kind", "check"}.
-- Facts come straight from the wiki tables (no model writes them, so none are made up).
+Run: python -I training/make_dataset.py F:/Poe2Assistant-training/data [out dir]
+Writes train.jsonl and eval.jsonl next to the data (or into out dir): {"prompt": [system, user], "completion": [assistant], "kind", "check"}.
+- Facts come straight from the wiki tables (no model writes them, so none are made up). When sources.py's files are there,
+  RePoE's exact base-item stats replace the wiki's, patch notes give "what changed" answers, and grounded questions carry a
+  `Game data (patch …):` block whose numbers the answer must use (a third of them changed, as after a patch).
 - Math problems are generated here and solved with the same formulas as the app's BuildMath (PathOfBuilding-PoE2):
   armour DR = A/(A+10*hit) capped 90%, evade = 0.95*E/(E+4*accuracy) capped 95%, resistances capped 75%,
   increased adds, more multiplies, crit average = 1 + chance*bonus, local weapon/armour mods with quality.
@@ -30,7 +32,20 @@ def clean(t):
 
 def rows(d, t):
     p = os.path.join(d, t + ".jsonl")
-    return [json.loads(l) for l in open(p, encoding="utf-8")] if os.path.exists(p) else []
+    if not os.path.exists(p):
+        return []
+    out, bad = [], 0
+    with open(p, encoding="utf-8") as f:
+        for l in f:
+            if not l.strip():
+                continue
+            try:
+                out.append(json.loads(l))
+            except ValueError:  # a half-copied snapshot or changed format: skip the line, not the build
+                bad += 1
+    if bad:
+        print(f"{t}.jsonl: skipped {bad} bad line{'s' if bad > 1 else ''}")
+    return out
 
 
 def ex(user, answer, kind, check=None):
@@ -69,31 +84,33 @@ def facts(d):
         q = rng.choice(["What does the unique {n} do?", "Tell me about {n}.", "What are the stats on {n}?", "What mods does {n} have?"])
         out.append(ex(q.format(n=name), body, "fact:unique", name))
 
-    weapons = {w["page"]: w for w in rows(d, "weapons")}
-    for page, w in weapons.items():
+    exact = set()  # RePoE's exact base stats replace the wiki's for the same item
+    for r in rows(d, "repoe_base_items"):
+        if (b := base_text(r)) and r["name"] not in exact:
+            exact.add(r["name"])
+            weapon = is_weapon(r)
+            out.append(ex(f"What are the base stats of {r['name']}?" if weapon else f"What defences does a {r['name']} have?",
+                          b, "fact:weapon" if weapon else "fact:armour", r["name"]))
+
+    for w in {w["page"]: w for w in rows(d, "weapons")}.values():
+        name = clean(w["page"])
         try:
-            lo, hi, aps = float(w["physical damage min"] or 0), float(w["physical damage max"] or 0), float(w["attack speed"] or 0)
+            r = {"name": name, "physical_damage_min": float(w["physical damage min"] or 0),
+                 "physical_damage_max": float(w["physical damage max"] or 0), "attack_speed": float(w["attack speed"] or 0),
+                 "critical_strike_chance": float(w.get("critical strike chance") or 0)}
         except (TypeError, ValueError):
             continue
-        if hi <= 0 or aps <= 0:
-            continue
-        name = clean(page)
-        avg = (lo + hi) / 2
-        crit = w.get("critical strike chance")
-        body = (f"{name} has {num(lo, 0)}-{num(hi, 0)} base physical damage and {num(aps, 2)} attacks per second"
-                + (f", {crit}% base critical hit chance" if crit else "") + ".\n"
-                f"Its base physical DPS is the average hit times attacks per second: ({num(lo, 0)} + {num(hi, 0)}) / 2 = {num(avg)}, "
-                f"and {num(avg)} × {num(aps, 2)} = {num(avg * aps)} DPS before any modifiers.")
-        out.append(ex(f"What are the base stats of {name}?", body, "fact:weapon", name))
+        if name not in exact and (b := base_text(r)):
+            out.append(ex(f"What are the base stats of {name}?", b, "fact:weapon", name))
 
     for a in rows(d, "armours"):
-        vals = [(k, int(a.get(f"{k} max") or 0)) for k in ("armour", "evasion", "energy shield")]
-        vals = [(k, v) for k, v in vals if v > 0]
-        if not vals:
-            continue
         name = clean(a["page"])
-        body = f"{name} has base " + " and ".join(f"{v} {k.replace('energy shield', 'energy shield')}" for k, v in vals) + "."
-        out.append(ex(f"What defences does a {name} have?", body, "fact:armour", name))
+        try:
+            r = {"name": name, **{k + "_max": int(a.get(f"{n} max") or 0) for k, n in DEFENCES}}
+        except (TypeError, ValueError):
+            continue
+        if name not in exact and (b := base_text(r)):
+            out.append(ex(f"What defences does a {name} have?", b, "fact:armour", name))
 
     skills = {s["page"]: s for s in rows(d, "skill")}
     levels = {}
@@ -181,6 +198,174 @@ def facts(d):
     return out
 
 
+# ---------------------------------------------------------------- exact game data and patch notes (from sources.py)
+
+DEFENCES = (("armour", "armour"), ("evasion", "evasion"), ("energy_shield", "energy shield"))
+NUMBER = re.compile(r"\d+(?:\.\d+)?")
+CHANGES = (0.8, 0.85, 0.9, 1.1, 1.15, 1.2, 1.25)
+
+
+def is_weapon(r):
+    return bool(r.get("physical_damage_max") and r.get("attack_speed"))
+
+
+def defences(r):
+    return [(n, r[k + "_max"]) for k, n in DEFENCES if r.get(k + "_max")]
+
+
+def reqs(r):
+    out = [f"level {r['required_level']}"] if r.get("required_level") else []
+    return out + [f"{r[k]} {n}" for k, n in (("required_str", "Strength"), ("required_dex", "Dexterity"),
+                                             ("required_int", "Intelligence")) if r.get(k)]
+
+
+def base_text(r):
+    """A base item's stats as an answer ("" when it has none). Used for RePoE rows and the wiki's, in the same words."""
+    tail = (" It requires " + ", ".join(reqs(r)) + ".") if reqs(r) else ""
+    if is_weapon(r):
+        lo, hi, aps, crit = r["physical_damage_min"] or 0, r["physical_damage_max"], r["attack_speed"], r.get("critical_strike_chance")
+        avg = (lo + hi) / 2
+        return (f"{r['name']} has {num(lo, 0)}-{num(hi, 0)} base physical damage and {num(aps, 2)} attacks per second"
+                + (f", {num(crit, 2)}% base critical hit chance" if crit else "") + f".{tail}\n"
+                f"Its base physical DPS is the average hit times attacks per second: ({num(lo, 0)} + {num(hi, 0)}) / 2 = {num(avg)}, "
+                f"and {num(avg)} × {num(aps, 2)} = {num(avg * aps)} DPS before any modifiers.")
+    if ds := defences(r):
+        return f"{r['name']} has base " + " and ".join(f"{v} {n}" for n, v in ds) + f".{tail}"
+    return ""
+
+
+def alter(v, f):
+    """v as a patch might change it (scaled by f), never equal to v."""
+    n = round(v * f, 2) if v != int(v) else int(round(v * f))
+    return n if n != v else n + 1
+
+
+def alter_text(t, f):
+    return NUMBER.sub(lambda m: str(alter(float(m.group()) if "." in m.group() else int(m.group()), f)), t)
+
+
+RANGE = re.compile(r"\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)")
+
+
+def low_first(t):
+    """'(40-36)' -> '(36-40)': RePoE writes negative stats high-first, and alter_text changes each end on its own."""
+    return RANGE.sub(lambda m: "({}-{})".format(*sorted(m.groups(), key=float)), t)
+
+
+def unlink(t):
+    return re.sub(r"\[(?:[^|\]]*\|)?([^\]]+)\]", r"\1", t or "").replace("\n", "; ")
+
+
+def grounded_item(r, patch, changed, math=False):
+    """The block carries the item's stats; the answer uses the block's numbers (changed ones when `changed`)."""
+    if changed:
+        f = rng.choice(CHANGES)
+        r = {k: alter(v, f) if k.endswith(("_min", "_max", "attack_speed", "critical_strike_chance")) and isinstance(v, (int, float)) else v
+             for k, v in r.items()}
+    if is_weapon(r):
+        lo, hi, aps = r["physical_damage_min"] or 0, r["physical_damage_max"], r["attack_speed"]
+        stats = f"{num(lo, 0)}-{num(hi, 0)} physical damage, {num(aps, 2)} attacks per second" + (
+            f", {num(r['critical_strike_chance'], 2)}% critical hit chance" if r.get("critical_strike_chance") else "")
+    else:
+        stats = ", ".join(f"{v} {n}" for n, v in defences(r))
+    block = f"Game data (patch {patch}):\n{r['name']} ({r.get('class') or 'item'}): {stats}" + (
+        ", requires " + ", ".join(reqs(r)) if reqs(r) else "")
+    if is_weapon(r):
+        avg = (lo + hi) / 2
+        q, a, check = (f"What's the base physical DPS of a {r['name']}?",
+                       f"From the game data: ({num(lo, 0)} + {num(hi, 0)}) / 2 = {num(avg)} average hit.\n"
+                       f"{num(avg)} × {num(aps, 2)} = {num(avg * aps)}.\n**Answer:** {num(avg * aps)} base physical DPS.", round(avg * aps, 1))
+    elif math:
+        n, v = defences(r)[0]
+        inc, qual = rng.randrange(10, 201, 5), rng.choice([0, 10, 20])
+        mult = 1 + (inc + qual) / 100
+        q, a, check = (f"My {r['name']} rolled {inc}% increased {n} and has {qual}% quality. How much {n} does it have?",
+                       f"From the game data, a {r['name']} has {v} base {n}.\n{inc}% + {qual}% = {inc + qual}%, a multiplier of {num(mult, 2)}.\n"
+                       f"{v} × {num(mult, 2)} = {num(v * mult)}.\n**Answer:** {num(v * mult, 0)} {n}.", round(v * mult))
+    else:
+        q, a, check = (f"How much {defences(r)[0][0]} does a {r['name']} have?",
+                       f"From the game data, {r['name']} has base {stats}.", defences(r)[0][1])
+    return ex(block + "\n\n" + q, a, "grounded:item_math" if math else "grounded:item", check)
+
+
+def grounded_mod(m, patch, changed):
+    text = unlink(m["text"])
+    text = low_first(alter_text(text, rng.choice(CHANGES)) if changed else text)
+    lvl = f" (item level {m['required_level']})" if m.get("required_level") else ""
+    block = f"Game data (patch {patch}):\nItem {m['type']} \"{m['name']}\"{lvl}: {text}"
+    return ex(f"{block}\n\nWhat does the \"{m['name']}\" {m['type']} roll?",
+              f"From the game data, \"{m['name']}\" is an item {m['type']}" + (f" from item level {m['required_level']}" if lvl else "")
+              + f". It rolls: {text}.", "grounded:mod", m["name"])
+
+
+STOP = {"Fixed", "Added", "Removed", "The", "This", "These", "Those", "Previously", "Speaking", "Halved", "Doubled", "Increased",
+        "Reduced", "Changed", "Updated", "Adjusted", "Existing", "All", "Some", "Players", "Now", "When", "If", "In", "On", "A", "An"}
+
+
+def subjects(line):
+    """Named things a patch line talks about: runs of two or more capitalised words ("Sevira, Sovereign of Silas")."""
+    # ponytail: capitalised-run heuristic, misses one-word names ("Gold"); a name list from RePoE would catch those
+    out = []
+    w = r"[A-Z][\w'-]*"  # a comma only joins a title ("Sevira, Sovereign of Silas"), not a list ("Blazing Vortex, Tornado Shot")
+    for s in re.findall(rf"{w}(?: (?:of (?:the )?|the )?{w})*(?:, {w} of (?:the )?{w})?", line):
+        words = s.split()
+        while words and words[0].rstrip(",") in STOP:
+            words.pop(0)
+        s = " ".join(words).rstrip(",").removesuffix("'s")
+        if len(words) >= 2 and s not in out:
+            out.append(s)
+    return out
+
+
+def patch_label(title):
+    return (title or "current").replace("Version ", "")
+
+
+def grounded_patch(p, line, changed):
+    title, thing = p["title"], subjects(line)[0]
+    line = low_first(alter_text(line, rng.choice(CHANGES))) if changed else line
+    return ex(f"Game data (patch {patch_label(title)}):\nPatch note: {line}\n\nWhat changed for {thing} in {title}?",
+              f"Per the {title} patch notes: {line}", "grounded:patch", thing)
+
+
+def patch_facts(d):
+    """'What changed for <thing> in <patch>?' answered with the notes' own lines, plus one overview per patch."""
+    out = []
+    for p in rows(d, "patches"):
+        title, lines = p.get("title"), [l for l in p.get("lines") or [] if l.strip()]
+        if not title or not lines:
+            continue
+        when = f" ({p['date']})" if p.get("date") else ""
+        out.append(ex(f"What changed in Path of Exile 2 {title}?",
+                      f"{title}{when} changed:\n" + "\n".join("- " + l for l in lines[:30])
+                      + (f"\n…and {len(lines) - 30} more changes." if len(lines) > 30 else ""), "fact:patch", title))
+        by = {}
+        for l in lines:
+            for s in subjects(l):
+                by.setdefault(s, []).append(l)
+        for s, ls in by.items():
+            out.append(ex(f"What changed for {s} in {title}?", f"In {title}{when}:\n" + "\n".join("- " + l for l in ls),
+                          "fact:patch", f"{title}: {s}"))
+    return out
+
+
+def grounded(d, patch, n=3000):
+    """Questions that carry a `Game data (patch …):` block. A third of them carry changed numbers ("after a patch"),
+    so the model learns to trust the block over its memory."""
+    jobs = []
+    for r in rows(d, "repoe_base_items"):
+        if base_text(r):
+            jobs.append(lambda c, r=r: grounded_item(r, patch, c))
+            if not is_weapon(r):
+                jobs.append(lambda c, r=r: grounded_item(r, patch, c, math=True))
+    jobs += [lambda c, m=m: grounded_mod(m, patch, c) for m in rows(d, "repoe_mods")
+             if m.get("name") and NUMBER.search(m.get("text") or "")]
+    jobs += [lambda c, p=p, l=l: grounded_patch(p, l, c)
+             for p in rows(d, "patches") if p.get("title") for l in p.get("lines") or [] if NUMBER.search(l) and subjects(l)]
+    rng.shuffle(jobs)
+    return [job(i % 3 == 0) for i, job in enumerate(jobs[:n])]
+
+
 # ---------------------------------------------------------------- math, solved exactly
 
 def armour_dr():
@@ -259,10 +444,15 @@ def dps_full():
     speed = aps * (1 + ias / 100)
     crit = 1 + cc / 100 * cb / 100
     dps = hit * speed * crit
-    steps = [f"Hit: {num(base, 0)} × (1 + {inc}%)" + "".join(f" × {1 + m / 100:.2f}" for m in mores) + f" = {num(hit)}",
-             f"Speed: {aps} × (1 + {ias}%) = {num(speed, 3)} per second",
-             f"Crit average: 1 + {cc}% × {cb}% = ×{num(crit, 3)}",
-             f"DPS: {num(hit)} × {num(speed, 3)} × {num(crit, 3)} = {num(dps)}"]
+    h = base * (1 + inc / 100)
+    steps = [f"Hit: {num(base, 0)} × {1 + inc / 100:.2f} ({inc}% increased) = {num(h)}"]
+    for m in mores:  # one multiplication per line, so each step can be checked
+        steps.append(f"{num(h)} × {1 + m / 100:.2f} ({m}% more) = {num(h * (1 + m / 100))}")
+        h *= 1 + m / 100
+    steps += [f"Speed: {aps} × {1 + ias / 100:.2f} ({ias}% increased) = {num(speed, 3)} per second",
+              f"Crit: {cc}% chance × {cb}% bonus = {pct(cc * cb / 10000)} extra on average, a multiplier of {num(crit, 3)}",
+              f"Per second: {num(hit)} × {num(speed, 3)} = {num(hit * speed)}",
+              f"DPS: {num(hit * speed)} × {num(crit, 3)} = {num(dps)}"]
     q = (f"My skill hits for {num(base, 0)} base damage with {inc}% increased damage"
          + (", " + ", ".join(f"{m}% more" for m in mores) if mores else "")
          + f". It uses {aps} per second with {ias}% increased speed, {cc}% crit chance and +{cb}% crit damage bonus. What's my DPS?")
@@ -282,9 +472,13 @@ def weapon_local():
     dps = (nlo + nhi) / 2 * speed
     s = (f"Weapon modifiers are local: flat added physical damage is added to the base first, then increased physical "
          f"damage and quality multiply it together (they add to each other).\n"
-         f"Damage: ({lo} + {alo}) to ({hi} + {ahi}), × (1 + ({inc}% + {q_}% quality)) = ×{num(f, 2)} → {num(nlo)} to {num(nhi)}.\n"
-         f"Speed: {aps} × (1 + {ias}%) = {num(speed, 3)} attacks per second.\n"
-         f"Physical DPS: ({num(nlo)} + {num(nhi)}) / 2 × {num(speed, 3)} = {num(dps)}.\n**Answer:** {num(dps)} physical DPS.")
+         + (f"Flat added: {lo} + {alo} = {lo + alo} and {hi} + {ahi} = {hi + ahi}.\n" if alo else "")
+         + f"Increased and quality: {inc}% + {q_}% = {inc + q_}%, a multiplier of {num(f, 2)}.\n"
+         f"Low: {lo + alo} × {num(f, 2)} = {num(nlo)}.\n"
+         f"High: {hi + ahi} × {num(f, 2)} = {num(nhi)}.\n"
+         f"Average hit: ({num(nlo)} + {num(nhi)}) / 2 = {num((nlo + nhi) / 2)}.\n"
+         f"Speed: {aps} × {num(1 + ias / 100, 2)} ({ias}% increased) = {num(speed, 3)} attacks per second.\n"
+         f"Physical DPS: {num((nlo + nhi) / 2)} × {num(speed, 3)} = {num(dps)}.\n**Answer:** {num(dps)} physical DPS.")
     q = (f"A weapon has {lo}-{hi} base physical damage and {aps} attacks per second. It rolled "
          + (f"adds {alo} to {ahi} physical damage, " if alo else "") + f"{inc}% increased physical damage"
          + (f", {ias}% increased attack speed" if ias else "") + f" and has {q_}% quality. What is its physical DPS?")
@@ -389,28 +583,42 @@ def dedupe(data):
     return out
 
 
-def main(d):
-    data = facts(d)
+def main(d, out=None):
+    """d holds the fetched data (wiki tables, and sources.py's RePoE/patch files when present); out defaults to d."""
+    out = out or d
+    try:
+        with open(os.path.join(d, "versions.json"), encoding="utf-8") as f:
+            patch = json.load(f).get("patch_title")
+    except (OSError, ValueError, AttributeError):
+        patch = None
+    patch = patch_label(patch or (rows(d, "patches") or [{}])[0].get("title"))
+    data = facts(d) + patch_facts(d)
     n_math = max(6000, len(data) // 2)
     data += [rng.choice(MATH)() for _ in range(n_math)]
+    data += grounded(d, patch)
     for q in OFF_TOPIC:
         data.append(ex(q, "I only help with Path of Exile 2. Ask me about your build, passives, skills, gear, crafting or the math behind them.", "refuse"))
     data += [ex(q, a, "identity") for q, a in IDENTITY]
     data = dedupe(data)
     rng.shuffle(data)
-    # Held out for the before/after test: 300 math (numbers checked) and 300 facts (the answer must name the subject).
-    held, train, quota = [], [], {"math": 300, "fact": 300}
+    # Held out for the before/after test: 300 math (numbers checked), 300 facts (the answer must name the subject)
+    # and 100 grounded (the answer must use the game-data block's numbers).
+    held, train, quota = [], [], {"math": 300, "fact": 300, "grounded": 100}
     for e in data:
         k = e["kind"].split(":")[0]
-        if quota.get(k, 0) > 0 and e["check"] is not None:
+        if quota.get(k, 0) > 0 and e["check"] not in (None, ""):
             quota[k] -= 1
             held.append(e)
         else:
             train.append(e)
-    for name, part in (("train", train), ("eval", held)):
-        with open(os.path.join(d, name + ".jsonl"), "w", encoding="utf-8") as f:
+    os.makedirs(out, exist_ok=True)
+    paths = [os.path.join(out, name + ".jsonl") for name in ("train", "eval")]
+    for p, part in zip(paths, (train, held)):  # both written in full before either replaces the old pair
+        with open(p + ".tmp", "w", encoding="utf-8") as f:
             for e in part:
                 f.write(json.dumps(e, ensure_ascii=False) + "\n")
+    for p in paths:
+        os.replace(p + ".tmp", p)
     kinds = {}
     for e in data:
         kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
@@ -418,4 +626,4 @@ def main(d):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    main(*sys.argv[1:3])
