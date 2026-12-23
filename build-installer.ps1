@@ -1,4 +1,4 @@
-# Publishes PoE2 Assistant (self-contained, single file, win-x64) and builds the installer into artifacts\.
+# Publishes PoE2 Assistant (self-contained, win-x64: one exe and the five WPF DLLs next to it, which would otherwise be unpacked into TEMP for every version) and builds the installer into artifacts\.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
@@ -7,7 +7,7 @@ $publish = Join-Path $PSScriptRoot 'artifacts\publish'
 if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 
 dotnet publish src\Poe2Assistant.App -c Release -r win-x64 --self-contained true `
-    -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o $publish -nologo -v q
+    -p:PublishSingleFile=true -p:DebugType=none -o $publish -nologo -v q
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # Code-sign what was just built (the app inside the installer, then the installer): self-update only installs an

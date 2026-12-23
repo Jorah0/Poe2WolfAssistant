@@ -90,6 +90,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
     readonly GameProcess _gameProcess = new();
     readonly PlayState _play = new();
     string? _drawn;
+    int _idleLogTicks;
     readonly List<DispatcherTimer> _timers = [];
 
     // update agent
@@ -111,16 +112,30 @@ sealed class Composition(Application app, string[] args) : IDisposable
         _overlay = new OverlayWindow { Left = _settings.OverlayLeft, Top = _settings.OverlayTop };
         _overlay.SetOpacity(_settings.OverlayOpacity);
         _overlay.Moved += (x, y) => { _settings.OverlayLeft = x; _settings.OverlayTop = y; _settings.Save(SettingsPath); };
+        _overlay.Resized += delta => { _settings.OverlayScale = HudScale.Step(_settings.OverlayScale, delta); SaveSettings(); FitOverlay(); };
         _overlay.Show(); // the window handle is needed for hotkeys; FollowGame hides it right away if PoE2 isn't running
         HideFromCapture(_overlay);
         _auraLayer = new AuraLayerWindow(_settings.AuraX, _settings.AuraY);
         _auraLayer.SourceInitialized += (_, _) => HideFromCapture(_auraLayer);
         _auraLayer.TreeLayer.SourceInitialized += (_, _) => HideFromCapture(_auraLayer.TreeLayer);
         _auraLayer.Moved += (x, y) => { _settings.AuraX = x; _settings.AuraY = y; SaveSettings(); };
+        _auraLayer.CanDrag = id => AuraPlacement.CanDrag(_overlay.Interactive, _settings.AurasLocked, _settings.LockedAuras, id);
+        _auraLayer.Spots = () => _settings.AuraSpots;
+        _auraLayer.AuraMoved += (id, spot) => { _settings.AuraSpots[id] = spot; SaveSettings(); TickAuras(); };
+        _auraLayer.AuraDocked += id => { _settings.AuraSpots.Remove(id); SaveSettings(); TickAuras(); };
+        _auraLayer.Resized += (id, delta) =>
+        {
+            if (id is null) _settings.AuraScale = HudScale.Step(_settings.AuraScale, delta);
+            else if (_settings.AuraSpots.GetValueOrDefault(id) is { } spot) _settings.AuraSpots[id] = spot with { Scale = HudScale.Step(spot.Scale, delta) };
+            SaveSettings();
+            TickAuras();
+        };
+        _auraLayer.WindowCreated += w => w.SourceInitialized += (_, _) => HideFromCapture(w);
         _auraLayer.AuraIcon = new AuraIcons(_http, Path.Combine(LocalData, "icons")).Image;
         _hotkeys = new HotkeyManager(_overlay);
 
         BuildEngine();
+        Fire(UseCoachIfInstalledAsync);
         _agentState = AgentState.Load(AgentStatePath);
         BuildAgent();
         ResolveLog();
@@ -128,13 +143,14 @@ sealed class Composition(Application app, string[] args) : IDisposable
         CreateTray();
         app.SessionEnding += (_, _) => _exiting = true; // Windows signing out closes every window
 
-        Every(TimeSpan.FromMilliseconds(250), PollLog);
+        // only the game writes Client.txt: with it closed every 2 s is enough (the last lines after a close still arrive)
+        Every(TimeSpan.FromMilliseconds(250), () => { if (_gameRunning || ++_idleLogTicks % 8 == 0) PollLog(); });
         Every(TimeSpan.FromMilliseconds(250), TickAuras);
         Every(TimeSpan.FromSeconds(1), () => { _engine.Tick(DateTimeOffset.Now); WatchCharacter(); CollectClipboard(); Render(); });
         _nextUpdateCheck = DateTimeOffset.Now.AddMinutes(1); // then every 6 hours
         Every(TimeSpan.FromMinutes(1), () => { if (DateTimeOffset.Now >= _nextUpdateCheck) Fire(CheckUpdatesAsync); });
         Every(TimeSpan.FromSeconds(60), SaveSession);
-        // ponytail: polls the process list every 2 s (a few ms); a WMI process-start watch would avoid it if it ever shows up.
+        // every 2 s: the visible windows (~0.25 ms), not the process list (30+ ms, measured); see GameWindowSearch
         Every(TimeSpan.FromSeconds(2), FollowGame);
         Every(TimeSpan.FromSeconds(5), IntervalScans);
         FollowGame();
@@ -158,12 +174,21 @@ sealed class Composition(Application app, string[] args) : IDisposable
         }
         _gameRunning = running;
         ApplyOverlayVisibility();
+        FitOverlay();
 
         var was = _play.Playing;
         _gameInFront = game is { } g && NativeMethods.GetForegroundWindow() == g.Hwnd;
         var playing = _play.Update(running, _gameInFront, DateTimeOffset.Now);
         if (playing != was) ApplyPlayMode();
         if (!playing && _agentState.Held.Count > 0 && !_agentBusy) RunHeldAgentWork();
+    }
+
+    /// <summary>The overlay panel follows the game window's height, times the player's own size.</summary>
+    void FitOverlay()
+    {
+        if (_gameHwnd == 0 || !_overlay.IsVisible || NativeMethods.ClientRectOnScreen(_gameHwnd) is not { } r) return;
+        _overlay.SetScale(HudScale.Draw(r.Bottom - r.Top, _settings.OverlayScale, System.Windows.Media.VisualTreeHelper.GetDpi(_overlay).DpiScaleX));
+        _overlay.KeepInside((r.Left, r.Top, r.Right, r.Bottom), _settings.OverlayLeft, _settings.OverlayTop);
     }
 
     /// <summary>While PoE2 is in front: lighter local AI, fewer tips, this app below normal priority.</summary>
@@ -203,7 +228,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
     void ApplyOverlayVisibility()
     {
         var show = OverlayVisibility.ShouldShow(_gameRunning, _settings.OverlayOnlyWithGame, _userHidden);
-        if (show && !_overlay.IsVisible) _overlay.Show();
+        if (show && !_overlay.IsVisible) { _overlay.Show(); Render(); } // not drawn while hidden: catch up now
         else if (!show && _overlay.IsVisible) _overlay.Hide();
     }
 
@@ -219,7 +244,8 @@ sealed class Composition(Application app, string[] args) : IDisposable
     /// <summary>
     /// Every 250 ms: the aura layer follows the game window and shows what the aura engine says, only while PoE2 is in
     /// front and the master switch is on. In move mode it stays over the game whatever is in front and whether auras are
-    /// on, so the group can always be dragged (with auras off only the placeholder shows). No screen read here: GGG's
+    /// on, and shows every switched-on aura (<see cref="AuraEngine.Preview"/>), so each can be dragged, put back or
+    /// seen locked before it ever fires. No screen read here: GGG's
     /// developer policy allows a screen read only once per manual key press, so screen auras get no timed readings
     /// (<see cref="GameFrameSampler"/> is the one capture a key press may take).
     /// </summary>
@@ -232,6 +258,12 @@ sealed class Composition(Application app, string[] args) : IDisposable
         if (_auraLayer.TreeShown && (r is null || now >= _treeUntil)) _auraLayer.RenderTree([]); // stale: the tree may have moved
         if (r is not { } g) { _auraLayer.Follow(null); return; }
         _auraLayer.Follow((g.Left, g.Top, g.Right, g.Bottom));
+        if (moving)
+        {
+            // move mode: every switched-on aura, so each can be placed or seen locked before it ever fires
+            _auraLayer.Render(_auraEngine.Preview(_settings.IsAuraOn), _settings.AuraScale);
+            return;
+        }
         var (session, build) = _engine.AuraFacts(now);
         var frame = _auraEngine.Evaluate(new AuraInputs(now, session, build, null, _settings.AuraLowPct), _settings.IsAuraOn, masterOn: _settings.AurasOn);
         if (_settings.AurasOn && now < _refPromptUntil && _refShots.NextWanted is { } want)
@@ -308,7 +340,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
                 _engine.Snapshot(DateTimeOffset.Now).Tracker);
             if (read.Notice is { } n) Notice(n);
             _treeUntil = DateTimeOffset.Now + TreeGlowFor;
-            _auraLayer.RenderTree(read.Glows, read.PulseNext);
+            _auraLayer.RenderTree(read.Glows, read.PulseNext, read.Lines);
         }
         catch (Exception e) when (e is IOException or ArgumentException or System.ComponentModel.Win32Exception or System.Runtime.InteropServices.ExternalException)
         {
@@ -328,7 +360,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
     void OpenAuras()
     {
         if (_aurasWindow is { IsVisible: true }) { _aurasWindow.Activate(); return; }
-        _aurasWindow = new AurasWindow(_settings, MechanicCatalog.Default, () => { SaveSettings(); TickAuras(); });
+        _aurasWindow = new AurasWindow(_settings, MechanicCatalog.Default, () => { SaveSettings(); _auraLayer.SetMoveMode(_overlay.Interactive); TickAuras(); });
         _aurasWindow.Show();
     }
 
@@ -355,7 +387,11 @@ sealed class Composition(Application app, string[] args) : IDisposable
 
     void BuildEngine()
     {
-        try { _anthropic = new AnthropicClient(); _claude = new ClaudeAdvisor(_anthropic); }
+        try
+        {
+            var client = new AnthropicClient(); // never throws without credentials, so check that one was found
+            (_anthropic, _claude) = ClaudeCredentials.Available(client, _http) ? (client, new ClaudeAdvisor(client)) : (null, null);
+        }
         catch (Exception) { _anthropic = null; _claude = null; } // no Anthropic credentials: the engine says how to sign in
         if (_claude is not null) _claude.Progress += d => _overlay.Dispatcher.InvokeAsync(() => _analysis?.Stream(d));
 
@@ -372,10 +408,13 @@ sealed class Composition(Application app, string[] args) : IDisposable
         _detector = new CharacterDetector(_settings.DetectedCharacter);
         _engine.CharacterDetected = IsDetected;
 
-        if (_settings.PobFor(_settings.ActiveCharacter) is { } code) Fire(async () => { if (await LoadPobAsync(code) is { } error) Notice("Saved PoB code: " + error); });
-        WatchGuides();
+        if (_settings.PobFor(_settings.ActiveCharacter) is { } code) Fire(async () => { if (await LoadPobAsync(code, review: false) is { } error) Notice("Saved PoB code: " + error); });
+        WatchGuides(review: false);
         WatchPob();
     }
+
+    /// <summary>A hotkey as the player has it bound, for messages.</summary>
+    string Key(string name) => _settings.Hotkeys.GetValueOrDefault(name) ?? new AppSettings().Hotkeys[name];
 
     /// <summary>Runs a background action; anything unexpected becomes a notice instead of vanishing.</summary>
     void Fire(Func<Task> action)
@@ -402,9 +441,11 @@ sealed class Composition(Application app, string[] args) : IDisposable
 
     string? StagePin => _settings.GuideStagePins.GetValueOrDefault(_settings.ActiveCharacter ?? "");
 
-    async Task ReloadGuideAsync()
+    Task ReloadGuideAsync() => ReloadGuideAsync(review: true);
+
+    async Task ReloadGuideAsync(bool review)
     {
-        try { _engine.SetGuide(await GuideStore.LoadAsync(GuideDir, _guides, CancellationToken.None), StagePin, DateTimeOffset.Now); }
+        try { _engine.SetGuide(await GuideStore.LoadAsync(GuideDir, _guides, CancellationToken.None), StagePin, DateTimeOffset.Now, review); }
         catch (Exception e) when (e is GuideException or IOException or UnauthorizedAccessException) { Notice("Guide: " + e.Message); }
     }
 
@@ -419,7 +460,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
         catch (Exception e) when (e is GuideException or IOException or UnauthorizedAccessException) { return e.Message; }
     }
 
-    void WatchGuides()
+    void WatchGuides(bool review = true)
     {
         _guideWatcher?.Dispose();
         Directory.CreateDirectory(GuideDir);
@@ -437,7 +478,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
         _guideWatcher.Deleted += changed;
         _guideWatcher.Renamed += (s, e) => changed(s, e);
         _guideWatcher.EnableRaisingEvents = true;
-        Fire(ReloadGuideAsync);
+        Fire(() => ReloadGuideAsync(review));
     }
 
     void OnGuideReload(object? sender, EventArgs e)
@@ -454,12 +495,15 @@ sealed class Composition(Application app, string[] args) : IDisposable
 
     void Render()
     {
+        var analysis = _analysis is { IsVisible: true };
+        var planner = _planner is { IsVisible: true };
+        if (!_overlay.IsVisible && !analysis && !planner) return; // nothing shown: no snapshot (the next shown tick catches up)
         var now = DateTimeOffset.Now;
         var state = _engine.Snapshot(now);
         // ponytail: redraw only on change; WPF layout over the game every second costs frame time for nothing
         if (state.DrawnKey() is var key && key != _drawn) { _drawn = key; _overlay.Render(state); }
-        if (_analysis is { IsVisible: true }) _analysis.Render(state, _engine.Session, now, _agentState.Notes, AgentStatusLine());
-        if (_planner is { IsVisible: true }) _planner.Render(state, _collecting);
+        if (analysis) _analysis!.Render(state, _engine.Session, now, _agentState.Notes, AgentStatusLine());
+        if (planner) _planner!.Render(state, _collecting);
     }
 
     public void Notice(string text) => _engine?.AddNotice(text);
@@ -799,12 +843,14 @@ sealed class Composition(Application app, string[] args) : IDisposable
 
     // ---- actions ----
 
-    async Task<string?> LoadPobAsync(string code)
+    Task<string?> LoadPobAsync(string code) => LoadPobAsync(code, review: true);
+
+    async Task<string?> LoadPobAsync(string code, bool review)
     {
         try
         {
             var who = _settings.ActiveCharacter; // the tree loads over the network: the character may switch meanwhile
-            if (!await _engine.OnPobCodeAsync(code, DateTimeOffset.Now, CancellationToken.None)) return "the character changed while it loaded; not saved";
+            if (!await _engine.OnPobCodeAsync(code, DateTimeOffset.Now, CancellationToken.None, review)) return "the character changed while it loaded; not saved";
             _settings.SetPob(who, code.Trim());
             _settings.Save(SettingsPath);
             return null;
@@ -824,7 +870,8 @@ sealed class Composition(Application app, string[] args) : IDisposable
             _settings.Save(SettingsPath);
             _apiStopped = null; // new name, client_id or contact: the GGG API may be asked again
             _overlay.SetOpacity(_settings.OverlayOpacity);
-            foreach (var w in new Window?[] { _overlay, _auraLayer, _auraLayer.TreeLayer, _dpsWindow }) if (w is not null) HideFromCapture(w); // "show in recordings" may have changed
+            foreach (var w in new Window?[] { _overlay, _auraLayer, _auraLayer.TreeLayer, _dpsWindow }.Concat(_auraLayer.Solos))
+                if (w is not null) HideFromCapture(w); // "show in recordings" may have changed
             Themes.Apply(_settings.Theme);
             ApplyOverlayVisibility();
             if (_pobWatcher is null) WatchPob(); // PoB may have made its Builds folder since
@@ -861,7 +908,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
             var text = await ScreenOcr.CaptureAndReadAsync(_settings.Ocr);
             if (text is null) { Notice("PoE2 window not found (is the game running and not minimised?)"); return; }
             var stats = OcrStatParser.Parse(text);
-            if (stats.Count == 0) { Notice("Open the Character panel (C) and press Alt+Shift+S again"); return; }
+            if (stats.Count == 0) { Notice($"Open the Character panel (C) and press {Key("Ocr")} again"); return; }
             _engine.OnOcr(stats, DateTimeOffset.Now);
         }
         catch (Exception e) when (e is InvalidOperationException or IOException or System.ComponentModel.Win32Exception or ArgumentException)
@@ -874,7 +921,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
     {
         string clip;
         try { clip = Clipboard.GetText(); }
-        catch (System.Runtime.InteropServices.ExternalException) { Notice("Clipboard is busy, press Alt+Shift+U again"); return; }
+        catch (System.Runtime.InteropServices.ExternalException) { Notice($"Clipboard is busy, press {Key("Upgrade")} again"); return; }
         await _engine.CheckUpgradeAsync(clip, CancellationToken.None);
     }
 
@@ -892,7 +939,7 @@ sealed class Composition(Application app, string[] args) : IDisposable
             Process.Start(new ProcessStartInfo(oauth.AuthorizeUrl(loopback.RedirectUri, state, Pkce.Challenge(verifier))) { UseShellExecute = true });
             var code = await loopback.WaitForCodeAsync(state, timeout.Token);
             TokenStore.Save(await oauth.ExchangeAsync(code, loopback.RedirectUri, verifier, DateTimeOffset.Now, timeout.Token), TokensPath);
-            return "Signed in. Press Alt+Shift+R in game to refresh from GGG.";
+            return $"Signed in. Press {Key("Refresh")} in game to refresh from GGG.";
         }
         catch (OperationCanceledException) { return "Sign-in timed out after 5 minutes."; }
         catch (Exception e) when (e is InvalidOperationException or ApiAuthException or HttpRequestException or System.ComponentModel.Win32Exception)
@@ -1013,6 +1060,18 @@ sealed class Composition(Application app, string[] args) : IDisposable
         }
         Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
         progress.Report("Ollama's installer is open. When it has finished, press Check again, then Download models.");
+    }
+
+    /// <summary>The in-game tips move to the trained PoE2 Coach once it is installed, unless the player chose a model.</summary>
+    async Task UseCoachIfInstalledAsync()
+    {
+        var have = await OllamaSetup.InstalledAsync(_http, OllamaBase, CancellationToken.None);
+        if (have is null || OllamaSetup.PreferCoach(_settings.InGameOllamaModel, have, _settings.CoachOffered) is not { } coach) return; // Ollama off: next start
+        if (_settingsWindow is { IsVisible: true }) return; // it shows the old model and would save it back: next start
+        (_settings.InGameOllamaModel, _settings.CoachOffered) = (coach, true);
+        SaveSettings();
+        _engine.Reconfigure(LocalAdvisor(), _engine.Session, _settings.ActiveCharacter);
+        Notice("In-game tips now use PoE2 Coach (Settings → In-game model to change)");
     }
 
     async Task PullModelsAsync(IProgress<string> progress, CancellationToken ct)

@@ -35,11 +35,14 @@
             <TextBlock Margin="0,0,12,0"><Run Text="①" Foreground="#5bd98a" FontWeight="Bold" /> guide: take next, in order</TextBlock>
             <TextBlock Margin="0,0,12,0"><Run Text="○" Foreground="#5bd98a" /> guide: later this stage</TextBlock>
             <TextBlock Margin="0,0,12,0"><Run Text="AI ①" Foreground="#8ec5ff" FontWeight="Bold" /> AI suggests</TextBlock>
-            <TextBlock Margin="0,0,12,0"><Run Text="◉" Foreground="#f06b5a" /> taken, not in the guide</TextBlock>
+            <TextBlock Margin="0,0,12,0"><Run Text="◉ ×1" Foreground="#f06b5a" FontWeight="Bold" /> refund, in order</TextBlock>
+            <TextBlock Margin="0,0,12,0"><Run Text="◉ → II" Foreground="#f06b5a" FontWeight="Bold" /> move to that weapon set</TextBlock>
+            <TextBlock Margin="0,0,12,0"><Run Text="◌" Foreground="#f06b5a" /> not in this stage, keep for now</TextBlock>
+            <WrapPanel x:Name="WeaponSetLegend" />
             <TextBlock Text="· wheel zooms, drag moves, double-click shows the whole tree, point at a node for its stats" />
           </WrapPanel>
           <Border x:Name="TreeHost" Background="#16181d" CornerRadius="4" ClipToBounds="True" Cursor="SizeAll">
-            <Canvas x:Name="TreeCanvas" AutomationProperties.Name="Passive tree: gold is taken, green numbers are the guide's next talents in order, blue are the AI's picks, red rings are taken talents the guide doesn't use">
+            <Canvas x:Name="TreeCanvas" AutomationProperties.Name="Passive tree: gold is taken, green numbers are the guide's next talents in order, blue are the AI's picks, red ×1 is a talent to refund first, a red arrow one to move to that weapon set, dashed red one to keep for now; violet, orange and teal lines are weapon sets I, II and III">
               <Canvas.RenderTransform>
                 <MatrixTransform x:Name="TreeZoom" />
               </Canvas.RenderTransform>

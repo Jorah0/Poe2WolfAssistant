@@ -6,9 +6,12 @@ namespace Poe2Assistant.Core.Auras.Screen;
 public sealed record Frame(byte[] Bgra, int Width, int Height, int Stride)
 {
     /// <summary>A copy of the part of the frame a fraction region covers, clamped to the frame.</summary>
-    public Frame Crop(OcrRegion r)
+    public Frame Crop(OcrRegion r) => Crop(r.ToPixels(0, 0, Width, Height));
+
+    /// <summary>A copy of a pixel box, clamped to the frame.</summary>
+    public Frame Crop((int X, int Y, int W, int H) box)
     {
-        var (x, y, w, h) = r.ToPixels(0, 0, Width, Height);
+        var (x, y, w, h) = box;
         x = Math.Clamp(x, 0, Width);
         y = Math.Clamp(y, 0, Height);
         w = Math.Clamp(w, 0, Width - x);

@@ -13,6 +13,15 @@ public sealed class FetchException(string message, Exception? inner = null) : Ex
 public static class Web
 {
     public const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Poe2Assistant";
+    /// <summary>
+    /// poe2wiki.net (MediaWiki behind an Anubis bot check) answers a browser-like agent with a "not a bot" HTML page,
+    /// even on its JSON API, and asks scripts to name themselves; a plain app agent gets the real answer.
+    /// </summary>
+    public const string WikiUserAgent = "Poe2Assistant/1.0 (personal, non-commercial)";
+
+    static string AgentFor(Uri u) =>
+        u.Host.Equals("poe2wiki.net", StringComparison.OrdinalIgnoreCase) || u.Host.EndsWith(".poe2wiki.net", StringComparison.OrdinalIgnoreCase)
+            ? WikiUserAgent : UserAgent;
     const int MaxRedirects = 3;
     static readonly string[] GggSites = ["pathofexile.com", "pathofexile2.com"];
 
@@ -82,7 +91,8 @@ public static class Web
         {
             RefuseGgg(uri, url);
             using var req = new HttpRequestMessage(HttpMethod.Get, uri);
-            req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+            // ponytail: a client that follows redirects itself keeps the first hop's agent; no caller today redirects onto the wiki from elsewhere
+            req.Headers.TryAddWithoutValidation("User-Agent", AgentFor(uri));
             var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
             try
             {

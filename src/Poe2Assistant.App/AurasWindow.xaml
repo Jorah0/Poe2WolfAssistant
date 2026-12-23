@@ -7,6 +7,13 @@
     <StackPanel DockPanel.Dock="Top">
       <CheckBox x:Name="MasterOn" Content="Show auras over the game (Alt+Shift+W turns them on or off in game)" Margin="0,0,0,10"
                 AutomationProperties.Name="Show auras over the game" />
+      <DockPanel Margin="0,0,0,10">
+        <Button x:Name="Dock" DockPanel.Dock="Right" Content="Put every aura back in the group" Padding="8,2"
+                AutomationProperties.Name="Put every aura back in the group" />
+        <CheckBox x:Name="LockAll" Content="Lock all auras" VerticalAlignment="Center"
+                  ToolTip="Alt+Shift+O then moves only the overlay panel; the auras and their group stay where they are"
+                  AutomationProperties.Name="Lock all auras" />
+      </DockPanel>
       <Grid Margin="0,0,0,8">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -16,23 +23,18 @@
         <Grid.RowDefinitions>
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
-          <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock Grid.Row="0" Text="Screen reads per second" VerticalAlignment="Center" Margin="0,0,10,4" />
-        <Slider x:Name="Reads" Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True"
-                SmallChange="1" LargeChange="1" Margin="0,0,0,4" AutomationProperties.Name="Screen reads per second, 1 to 10" />
-        <TextBlock x:Name="ReadsText" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,4" />
-        <TextBlock Grid.Row="1" Text="Life, mana, ES alert below" VerticalAlignment="Center" Margin="0,0,10,4" />
-        <Slider x:Name="Low" Grid.Row="1" Grid.Column="1" Minimum="10" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True"
+        <TextBlock Grid.Row="0" Text="Life, mana, ES alert below" VerticalAlignment="Center" Margin="0,0,10,4" />
+        <Slider x:Name="Low" Grid.Row="0" Grid.Column="1" Minimum="10" Maximum="90" TickFrequency="5" IsSnapToTickEnabled="True"
                 SmallChange="5" LargeChange="10" Margin="0,0,0,4" AutomationProperties.Name="Life, mana and energy shield alert below percent, 10 to 90" />
-        <TextBlock x:Name="LowText" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,4" />
-        <TextBlock Grid.Row="2" Text="Aura size" VerticalAlignment="Center" Margin="0,0,10,0" />
-        <Slider x:Name="Size" Grid.Row="2" Grid.Column="1" Minimum="0.6" Maximum="2" TickFrequency="0.1" IsSnapToTickEnabled="True"
+        <TextBlock x:Name="LowText" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,4" />
+        <TextBlock Grid.Row="1" Text="Aura size" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <Slider x:Name="Size" Grid.Row="1" Grid.Column="1" Minimum="0.4" Maximum="3" TickFrequency="0.1" IsSnapToTickEnabled="True"
                 SmallChange="0.1" LargeChange="0.2" AutomationProperties.Name="Aura size, 0.6 to 2 times" />
-        <TextBlock x:Name="SizeText" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0" />
+        <TextBlock x:Name="SizeText" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0" />
       </Grid>
       <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WinDim}" Margin="0,0,0,8"
-                 Text="Screen auras are marked “not verified”: where they look on screen is a guess until tuned on real screenshots. Log and build auras are on by default. Move the auras with Alt+Shift+O, then drag them." />
+                 Text="Screen auras are marked “not verified”: where they look on screen is a guess until tuned on real screenshots. Log and build auras are on by default. Alt+Shift+O shows every switched-on aura: drag the group, or drag one aura out to its own spot; double-click it to put it back. Tick Lock to keep an aura where it is." />
       <TextBlock Text="Search mechanics" />
       <TextBox x:Name="Search" Margin="0,2,0,8" AutomationProperties.Name="Search mechanics" />
     </StackPanel>

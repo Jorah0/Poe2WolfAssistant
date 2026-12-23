@@ -4,9 +4,12 @@ namespace Poe2Assistant.Core.Tree;
 
 public enum NodeKind { Small, Notable, Keystone, JewelSocket, Attribute, ClassStart, AscendancyStart, Image }
 
-/// <summary>A passive. <paramref name="Pos"/> is its place in tree coordinates (null when the data has no group for it).</summary>
+/// <summary>A passive. <paramref name="Pos"/> is its place in tree coordinates (null when the data has no group for it).
+/// <paramref name="Free"/>: a quest or ascendancy gift that costs no point, so there is nothing to refund.
+/// <paramref name="Classes"/>: who begins here, for a class start.</summary>
 public sealed record PassiveNode(int Id, string Name, IReadOnlyList<string> Stats, NodeKind Kind, string? Ascendancy,
-    IReadOnlyList<int> Neighbours, (double X, double Y)? Pos = null);
+    IReadOnlyList<int> Neighbours, (double X, double Y)? Pos = null, bool Free = false,
+    IReadOnlyList<string>? Classes = null);
 
 public sealed record FrontierNode(PassiveNode Node, int PointCost, IReadOnlyList<int> Path);
 
@@ -39,7 +42,9 @@ public sealed class PassiveTree
             KindOf(kv.Value),
             kv.Value.TryGetProperty("ascendancyName", out var a) ? a.GetString() : null,
             adj[kv.Key].Order().ToList(),
-            PosOf(root, kv.Value))));
+            PosOf(root, kv.Value),
+            kv.Value.TryGetProperty("isFreeAllocate", out var free) && free.ValueKind == JsonValueKind.True,
+            kv.Value.TryGetProperty("classesStart", out var cl) && cl.ValueKind == JsonValueKind.Array ? cl.EnumerateArray().Select(x => x.ToString()).ToList() : null)));
     }
 
     // PoB-PoE2 PassiveTree.lua: angle = orbitAnglesByOrbit[orbit][orbitIndex]; x = group.x + sin(angle) * orbitRadii[orbit];

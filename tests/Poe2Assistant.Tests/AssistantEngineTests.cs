@@ -46,6 +46,18 @@ public class AssistantEngineTests
     static StatLine Line(OverlayState s, string label) => s.Stats.Single(l => l.Label == label);
 
     [Fact]
+    public async Task Reloading_the_saved_build_and_guide_at_app_start_does_not_wake_the_local_ai()
+    {
+        var (e, local) = Make();
+        await e.OnPobCodeAsync(Code, T0, default, review: false);
+        e.SetGuide(new Poe2Assistant.Core.Guides.Guide("g", null, [], ""), null, T0, review: false);
+        e.Tick(T0.AddMinutes(30));
+        await e.WhenIdle();
+        Assert.Empty(local.Requests);
+        Assert.Equal("1,480", Line(e.Snapshot(T0), "Life").Value);
+    }
+
+    [Fact]
     public async Task Pob_code_fills_stats_and_triggers_local_analysis()
     {
         var (e, local) = Make();
@@ -116,7 +128,7 @@ public class AssistantEngineTests
         await e.OnPobCodeAsync(Code, T0, default);
         e.OnLogEvent(ClientLogParser.Parse(H + ": You have entered The Grelwood.")!, T0);
         e.OnLogEvent(ClientLogParser.Parse(H + ": Kaelis has been slain.")!, T0);
-        Assert.Equal("Lv 47 Witch · The Grelwood · 0:05:00 · deaths 1", e.Snapshot(T0.AddMinutes(5)).Header);
+        Assert.Equal("Lv 47 Witch · The Grelwood · 0:05 · deaths 1", e.Snapshot(T0.AddMinutes(5)).Header);
     }
 
     [Fact]

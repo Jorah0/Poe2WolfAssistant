@@ -55,52 +55,67 @@ public sealed class TreeRegistrationTests
     public void Fit_RecoversKnownTransform_Within2px()
     {
         var a = Layout(20, 1);
-        AssertRecovers(TreeRegistration.Fit(Project(a, 0.17, 1500, 900), a), a, 0.17, 1500, 900);
+        AssertRecovers(TreeRegistration.Fit(Project(a, 0.57, 1500, 900), a), a, 0.57, 1500, 900);
     }
 
     [Fact]
     public void Fit_Tolerates30PercentStraySpots()
     {
         var a = Layout(20, 1);
-        var spots = Project(a, 0.17, 1500, 900).Concat(Strays(24, 7))
+        var spots = Project(a, 0.57, 1500, 900).Concat(Strays(24, 7))
             .OrderBy(p => (p.X * 7919 + p.Y) % 101).ToList(); // strays mixed in among the largest
-        AssertRecovers(TreeRegistration.Fit(spots, a), a, 0.17, 1500, 900);
+        AssertRecovers(TreeRegistration.Fit(spots, a), a, 0.57, 1500, 900);
     }
 
     [Fact]
     public void Fit_ReturnsNull_WithTooFewSpots()
     {
         var a = Layout(20, 1);
-        Assert.Null(TreeRegistration.Fit(Project(a, 0.17, 1500, 900).Take(5).ToList(), a));
+        Assert.Null(TreeRegistration.Fit(Project(a, 0.57, 1500, 900).Take(5).ToList(), a));
     }
 
     [Fact]
     public void Fit_ReturnsNull_WhenAllocatedSetDoesNotMatchScreen() =>
-        Assert.Null(TreeRegistration.Fit(Project(Layout(20, 1), 0.17, 1500, 900), Layout(20, 2)));
+        Assert.Null(TreeRegistration.Fit(Project(Layout(20, 1), 0.57, 1500, 900), Layout(20, 2)));
 
     [Fact]
     public void Fit_UsesPrevious_ForSmallPan()
     {
-        // 0.7 px/unit is outside the cold sweep, so only the previous fit can find it
+        // 1.4 px/unit is outside the cold sweep, so only the previous fit can find it
         var a = Layout(20, 1, span: 1000);
-        var spots = Project(a, 0.7, 1900, 1100);
+        var spots = Project(a, 1.4, 1900, 1100);
         Assert.Null(TreeRegistration.Fit(spots, a));
-        AssertRecovers(TreeRegistration.Fit(spots, a, new TreeFit(0.69, 1870, 1120, 80, 0)), a, 0.7, 1900, 1100);
+        AssertRecovers(TreeRegistration.Fit(spots, a, new TreeFit(1.39, 1870, 1120, 80, 0)), a, 1.4, 1900, 1100);
     }
 
     [Fact]
-    public void FromHovers_TwoPoints_GivesExactFit()
+    public void Fit_Refuses_OneSpotStandingForManyNodes()
     {
-        var f = TreeRegistration.FromHovers(((0, 0), (100, 100)), ((2000, 0), (440, 100)));
-        Assert.NotNull(f);
-        Assert.Equal(0.17, f!.Scale, 6);
-        Assert.Equal(100, f.Dx, 6);
-        Assert.Equal(100, f.Dy, 6);
+        // 40 allocated nodes crowded together, 6 spots: at a tiny zoom they would all "match" the same few spots
+        var crowd = Layout(10, 1, span: 60);
+        var spots = Strays(6, 9);
+        Assert.Null(TreeRegistration.Fit(spots, crowd));
     }
 
     [Fact]
-    public void FromHovers_TooClose_ReturnsNull() =>
-        Assert.Null(TreeRegistration.FromHovers(((0, 0), (100, 100)), ((1000, 0), (250, 100))));
+    public void FromHovers_TakesTheZoomFromXOnly_BecauseTheCursorIsNotOnTheMiddle()
+    {
+        var f = TreeRegistration.FromHovers(((0, 0), (100, 130)), ((2000, 0), (1100, 90)));
+        Assert.NotNull(f);
+        Assert.Equal(0.5, f!.Scale, 6);
+        Assert.Equal((100, 110), (f.Dx, f.Dy));
+    }
+
+    [Theory]
+    [InlineData(1000, 250, 100)] // too close together
+    [InlineData(2000, 1100, 600)] // the heights don't belong to these two nodes
+    [InlineData(2000, 5100, 100)] // no such zoom
+    public void FromHovers_ReturnsNull_WhenTheTwoCantBeRight(double treeX, double x, double y) =>
+        Assert.Null(TreeRegistration.FromHovers(((0, 0), (100, 100)), ((treeX, 0), (x, y))));
+
+    [Fact]
+    public void ToWindow_ScalesTheFitToTheGamesHeight() =>
+        Assert.Equal((400, 100), new TreeFit(0.6, 200, 0, 9, 1).ToWindow(1080).ToScreen((1000, 1000 / 3.0)));
 
     [Fact]
     public void Reanchor_MovesTranslationOnly()
@@ -110,7 +125,7 @@ public sealed class TreeRegistrationTests
         Assert.Equal(33, f.Dx, 9);
         Assert.Equal(43, f.Dy, 9);
         Assert.True(TreeRegistration.Confirms(f, (100, 100), (55, 60)));
-        Assert.False(TreeRegistration.Confirms(f, (100, 100), (80, 60)));
+        Assert.False(TreeRegistration.Confirms(f, (100, 100), (120, 60)));
     }
 
     static readonly TreeFit Fit17 = new(0.17, 0, 0, 2, 0);
@@ -125,46 +140,50 @@ public sealed class TreeRegistrationTests
 
     [Fact]
     public void Hover_DropsHoverMadeFit_WhenHoveredNodeDisagrees() =>
-        Assert.Equal((null, false), TreeRegistration.Hover(null, Fit17, [(100, 100)], (90, 17)));
+        Assert.Equal((null, false), TreeRegistration.Hover(null, Fit17, [(100, 100)], (190, 17)));
 
     [Fact]
     public void Hover_ReanchorsB1Fit_OnlyWithinPlausibleShift()
     {
         var b1 = new TreeFit(0.17, 0, 0, 20, 1);
-        var (near, _) = TreeRegistration.Hover(b1, null, [(100, 100)], (57, 17)); // 40 px off: re-anchored
-        Assert.Equal(40, near!.Dx, 9);
+        var (near, _) = TreeRegistration.Hover(b1, null, [(100, 100)], (117, 17)); // 100 px off: re-anchored
+        Assert.Equal(100, near!.Dx, 9);
+        Assert.Same(b1, TreeRegistration.Hover(b1, null, [(100, 100)], (57, 17)).Fit); // the cursor is still on the node: the picture's fit is the better one
         var (far, fromHovers) = TreeRegistration.Hover(b1, null, [(100, 100)], (617, 17)); // 600 px off: an OCR misread
         Assert.Same(b1, far);
         Assert.False(fromHovers);
     }
 
     [Fact]
-    public void NodeSpots_FindsDrawnDiscs_IgnoresLines()
+    public void NodeSpots_FindsColourfulDiscs_NotGreyOnes_LinesOrTheHud()
     {
-        var discs = new[] { (40.0, 40.0), (150.0, 50.0), (100.0, 160.0) };
-        const int w = 200, h = 200;
+        // a quarter of 4K: taken nodes are 5 to 14 px in radius
+        const int w = 960, h = 540;
+        (int X, int Y)[] taken = [(300, 200), (420, 210), (600, 300)], grey = [(500, 120)], hud = [(60, 480), (900, 60)];
+        bool In((int X, int Y)[] at, int x, int y, int r) => at.Any(d => (x - d.X) * (x - d.X) + (y - d.Y) * (y - d.Y) <= r * r);
         var px = new byte[w * h * 4];
         for (var y = 0; y < h; y++)
             for (var x = 0; x < w; x++)
             {
-                var lit = discs.Any(d => (x - d.Item1) * (x - d.Item1) + (y - d.Item2) * (y - d.Item2) <= 64) // r 8
-                          || y is >= 100 and < 103 && x is >= 20 and < 120 // horizontal line
-                          || Math.Abs(x - y + 10) <= 1 && x is >= 60 and < 140 && y > 75; // diagonal line, apart from the discs
-                var v = lit ? (byte)240 : (byte)10;
+                (byte B, byte G, byte R) c = In(taken, x, y, 3) ? ((byte)200, (byte)200, (byte)205) // the pale middle of an icon
+                    : In(taken, x, y, 9) || In(hud, x, y, 9) ? ((byte)60, (byte)90, (byte)170)
+                    : In(grey, x, y, 9) ? ((byte)90, (byte)95, (byte)100)
+                    : y is 200 or 201 && x is > 300 and < 420 ? ((byte)150, (byte)200, (byte)210) // connection
+                    : x > 700 && y is > 250 and < 330 ? ((byte)40, (byte)40, (byte)160) : ((byte)17, (byte)12, (byte)9); // artwork: too big
                 var i = (y * w + x) * 4;
-                (px[i], px[i + 1], px[i + 2], px[i + 3]) = (v, v, v, 255);
+                (px[i], px[i + 1], px[i + 2], px[i + 3]) = (c.B, c.G, c.R, 255);
             }
-        var spots = NodeSpots.Find(new Frame(px, w, h, w * 4), (b, g, r) => b + g + r > 600, 4, 15);
+        var spots = NodeSpots.Find(new Frame(px, w, h, w * 4));
         Assert.Equal(3, spots.Count);
-        foreach (var (dx, dy) in discs)
-            Assert.Contains(spots, s => Math.Abs(s.X - dx) <= 1 && Math.Abs(s.Y - dy) <= 1 && s.R is > 6 and < 10);
+        foreach (var (dx, dy) in taken)
+            Assert.Contains(spots, s => Math.Abs(s.X - dx) <= 1.5 && Math.Abs(s.Y - dy) <= 1.5 && s.R is > 7 and < 11);
     }
 
     [Fact]
     public void Fit_IsFastEnough()
     {
         var a = Layout(30, 11);
-        var spots = Project(a, 0.17, 1500, 900).Concat(Strays(180, 12)).OrderBy(p => (p.X * 7919 + p.Y) % 101).ToList();
+        var spots = Project(a, 0.57, 1500, 900).Concat(Strays(180, 12)).OrderBy(p => (p.X * 7919 + p.Y) % 101).ToList();
         TreeRegistration.Fit(spots.Take(10).ToList(), a.Take(10).ToList()); // JIT warm-up
         var sw = Stopwatch.StartNew();
         TreeRegistration.Fit(spots, a);
@@ -208,7 +227,7 @@ public sealed class TreeRegistrationTests
         Assert.Equal(1, guide.Order);
         var ai = glows.Single(g => !g.Guide);
         Assert.Null(ai.Order);
-        Assert.Equal(26 * 1.4, ai.Radius, 6); // notable
+        Assert.Equal(79 * 0.17, ai.Radius, 6); // notable
     }
 
     [Fact]
@@ -218,11 +237,11 @@ public sealed class TreeRegistrationTests
         var glows = TreeGlows.For(new TalentTracker("Act 1", 0, 4, [N(t, 3), N(t, 6)], N(t, 5), "local"), t, Fit017);
         Assert.Equal([true, false, false], glows.Select(g => g.Next));
         Assert.Equal([1, 2, (int?)null], glows.Select(g => g.Order));
-        Assert.Equal(26 * 1.8, glows[1].Radius, 6); // keystone
+        Assert.Equal(106 * 0.17, glows[1].Radius, 6); // keystone
 
         // no guide picks: the AI's pick is the next one
         Assert.True(TreeGlows.For(new TalentTracker(null, 0, 0, [], N(t, 5), "local"), t, Fit017).Single().Next);
         // zoomed in twice as far: rings twice as big
-        Assert.Equal(52, TreeGlows.For(new TalentTracker("Act 1", 0, 1, [N(t, 3)], null, null), t, Fit017 with { Scale = 0.34 }).Single().Radius, 6);
+        Assert.Equal(58 * 0.34, TreeGlows.For(new TalentTracker("Act 1", 0, 1, [N(t, 3)], null, null), t, Fit017 with { Scale = 0.34 }).Single().Radius, 6);
     }
 }

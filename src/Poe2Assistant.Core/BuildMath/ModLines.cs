@@ -73,6 +73,4 @@ public sealed class ModSums(IReadOnlyList<Mod> mods)
 
     public double Sum(ModKind kind, Func<string, double>? weight = null) =>
         mods.Where(m => m.Kind == kind).Sum(m => m.Value * (weight?.Invoke(m.Tag) ?? 1));
-
-    public int Count(ModKind kind) => mods.Count(m => m.Kind == kind);
 }

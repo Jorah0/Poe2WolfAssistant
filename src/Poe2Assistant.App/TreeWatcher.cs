@@ -6,7 +6,7 @@ using Poe2Assistant.Core.Tree;
 namespace Poe2Assistant.App;
 
 /// <summary>What one read of the tree gave: the rings to draw, whether the next pick changed (pulse), a line for the player.</summary>
-sealed record TreeRead(IReadOnlyList<TreeGlow> Glows, bool PulseNext, string? Notice);
+sealed record TreeRead(IReadOnlyList<TreeGlow> Glows, bool PulseNext, string? Notice, IReadOnlyList<TreeGlowLine>? Lines = null);
 
 /// <summary>
 /// The glow on the game's own passive tree. GGG allows one screen read per manual key press, so the tree is read
@@ -80,9 +80,9 @@ sealed class TreeWatcher
         var key = tracker.PulseKey();
         var pulse = key != _pulseKey;
         _pulseKey = key;
-        var ascendancy = tracker.Next.Append(tracker.AiPick)
+        var ascendancy = tracker.Next.Append(tracker.AiPick).Concat(tracker.Remove).Concat(tracker.Changes)
             .Any(t => t?.Id is { } id && tree.Nodes.GetValueOrDefault(id)?.Ascendancy is not null);
-        return new(TreeGlows.For(tracker, tree, fit), pulse, ascendancy ? "Ascendancy picks: see the Planner" : null);
+        return new(TreeGlows.For(tracker, tree, fit), pulse, ascendancy ? "Ascendancy advice: see the Planner" : null, TreeGlows.LinesFor(tracker, tree, fit));
     }
 
     /// <summary>The box a node tooltip opens in: right of and from just above the cursor, or to its left at the window's edge.</summary>

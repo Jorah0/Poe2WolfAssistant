@@ -6,6 +6,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using Poe2Assistant.App.Win32;
 using Poe2Assistant.Core;
+using Poe2Assistant.Core.Auras;
 
 namespace Poe2Assistant.App;
 
@@ -22,8 +23,29 @@ public partial class OverlayWindow : Window
     public OverlayWindow()
     {
         InitializeComponent();
-        SourceInitialized += (_, _) => NativeMethods.SetClickThrough(new WindowInteropHelper(this).Handle, true);
+        SourceInitialized += (_, _) => NativeMethods.OverGame(this, clickThrough: true);
         MouseLeftButtonDown += (_, e) => { if (Interactive && e.ButtonState == MouseButtonState.Pressed) DragMove(); };
+        MouseWheel += (_, e) => { if (Interactive) { e.Handled = true; Resized?.Invoke(e.Delta); } };
+    }
+
+    /// <summary>The wheel turned over the panel in move mode, by this delta.</summary>
+    public event Action<int>? Resized;
+
+    /// <summary>Draws the whole panel, text included, this much bigger (1: 340 wide).</summary>
+    public void SetScale(double scale)
+    {
+        if (Math.Abs(Width - 340 * scale) < 0.5) return;
+        Width = 340 * scale;
+        Panel.LayoutTransform = new ScaleTransform(scale, scale);
+    }
+
+    /// <summary>From where the player put it, back in when it sticks out of the game window. Outside the window (a second screen) it stays.</summary>
+    public void KeepInside((int L, int T, int R, int B) game, double left, double top)
+    {
+        var dpi = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        if (Interactive || left * dpi < game.L || left * dpi >= game.R || top * dpi < game.T || top * dpi >= game.B) return;
+        var (x, y) = AuraPlacement.Inside(game, left, top, ActualWidth * dpi, ActualHeight * dpi, dpi);
+        if (Math.Abs(x - Left) > 0.5 || Math.Abs(y - Top) > 0.5) (Left, Top) = (x, y);
     }
 
     public void SetOpacity(double opacity) => PanelBrush.Opacity = Math.Clamp(opacity, 0.2, 1.0);
@@ -54,8 +76,8 @@ public partial class OverlayWindow : Window
                 tb.Inlines.Add(new Run(label + " ") { Foreground = Dim });
                 tb.Inlines.Add(new Run(line.Value + "  ") { FontFamily = Mono, Foreground = line.Value.EndsWith('!') ? Res("Red") : Res("Ink") });
             }
-            var tag = row.Select(l => stats.GetValueOrDefault(l)?.SourceTag).FirstOrDefault(t => !string.IsNullOrEmpty(t));
-            if (tag is not null) tb.Inlines.Add(new Run($"[{tag}]") { Foreground = Dim, FontSize = 10 });
+            var tag = string.Join(", ", row.Select(l => stats.GetValueOrDefault(l)?.SourceTag).Where(t => !string.IsNullOrEmpty(t)).Distinct());
+            if (tag.Length > 0) tb.Inlines.Add(new Run($"[{tag}]") { Foreground = Dim, FontSize = 10 });
             Lines.Children.Add(tb);
         }
 

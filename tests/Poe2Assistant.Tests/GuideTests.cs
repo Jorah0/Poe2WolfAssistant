@@ -72,6 +72,13 @@ public class MaxrollPlannerTests
     [Fact]
     public void Not_a_planner_throws_guide_exception() =>
         Assert.Throws<GuideException>(() => MaxrollPlanner.Parse("{\"message\":\"Not Found\"}", null));
+
+    [Fact]
+    public void A_planner_with_a_broken_number_is_reported_not_thrown()
+    {
+        var broken = System.Text.Json.JsonSerializer.Serialize(new { data = """{"profiles":[{"passives":{"variants":[{"history":[{"id":5,"set":1.5}]}]}}]}""" });
+        Assert.Throws<GuideException>(() => MaxrollPlanner.Parse(broken, null));
+    }
 }
 
 public class PobStagesTests
@@ -122,11 +129,11 @@ public class GuideCompareTests
     [Fact]
     public void Off_guide_nodes_missing_gems_and_gear_gaps_are_reported()
     {
-        var b = Build([1, 2, 10], ["fireball"], [new EquippedItem("Body Armour", "Rarity: RARE\nDoom Shell\nSilk Robe")]);
+        var b = Build([1, 2, 6], ["fireball"], [new EquippedItem("Body Armour", "Rarity: RARE\nDoom Shell\nSilk Robe")]);
         var stage = Stage("End", [2, 3], ["Fireball", "Controlled Destruction II"],
             [new GuideItem("Body Armour", "Unique", "Ghostwrithe"), new GuideItem("Gloves", "Rare", null), new GuideItem("Amulet", "Unique", null)]);
         var p = GuideCompare.Compare(b, G(stage), Tree, null);
-        Assert.Equal(1, p.OffGuideNodes); // node 10; the class start (1) doesn't count
+        Assert.Equal(1, p.OffGuideNodes); // node 6; the class start (1) doesn't count
         Assert.Equal(["Controlled Destruction II"], p.MissingGems);
         Assert.Equal(["Body Armour: guide uses Ghostwrithe", "Gloves: empty", "Amulet: empty (guide uses a unique)"], p.GearNotes);
     }

@@ -9,8 +9,10 @@ namespace Poe2Assistant.Core.Auras;
 public sealed class AuraEngine(IReadOnlyList<Mechanic> catalog)
 {
     public const int MaxTiles = 8;
-    /// <summary>A screen reading older than this is unknown (aura off), never the last value.</summary>
-    public static readonly TimeSpan ScreenMaxAge = TimeSpan.FromSeconds(2);
+    /// <summary>A screen reading older than this is unknown (aura off), never the last value. It is taken on key presses only.</summary>
+    public static readonly TimeSpan ScreenMaxAge = TimeSpan.FromSeconds(4);
+    /// <summary>The boss tile counts on between reads, so it may outlive the last one for longer.</summary>
+    public static readonly TimeSpan BossMaxAge = TimeSpan.FromSeconds(15);
 
     readonly record struct Hit(AuraSeverity Severity, double? Progress = null, string? Value = null, string? Label = null);
 
@@ -28,12 +30,12 @@ public sealed class AuraEngine(IReadOnlyList<Mechanic> catalog)
             _shownLast = [];
             return AuraFrame.Empty;
         }
-        var screenFresh = input.Screen is { } s && input.Now - s.At <= ScreenMaxAge;
+        var screenAge = input.Screen is { } s ? input.Now - s.At : TimeSpan.MaxValue;
         var active = new List<ActiveAura>();
         foreach (var m in catalog)
         {
             if (!Triggers.TryGetValue(m.Id, out var t) || !isOn(m)) continue;
-            if (t.Source == AuraSource.Screen && !screenFresh) continue;
+            if (t.Source == AuraSource.Screen && screenAge > (m.Id == "boss" ? BossMaxAge : ScreenMaxAge)) continue;
             if (t.Fire(input) is not { } hit) continue;
             active.Add(new(m.Id, hit.Label ?? m.Name, m.Icon, hit.Severity, hit.Progress, hit.Value, !_shownLast.Contains(m.Id)));
         }
@@ -43,9 +45,17 @@ public sealed class AuraEngine(IReadOnlyList<Mechanic> catalog)
         return new(shown, active.Count - shown.Count);
     }
 
+    /// <summary>
+    /// Move mode: a sample tile for every switched-on aura the engine can trigger, uncapped, so each one can be placed
+    /// or locked before it ever fires. Leaves the live state (<see cref="ActiveAura.JustStarted"/>) alone.
+    /// </summary>
+    public AuraFrame Preview(Func<Mechanic, bool> isOn) =>
+        new(catalog.Where(m => Triggers.ContainsKey(m.Id) && m.Id != "tree-highlight" && isOn(m)) // drawn on the game's tree, never a tile
+            .Select(m => new ActiveAura(m.Id, m.Name, m.Icon, AuraSeverity.Info, null, null, false)).ToList(), 0);
+
     static string N(double v) => v.ToString("0", CultureInfo.InvariantCulture);
 
-    static Hit? Low(double? pct, double low, AuraSeverity sev) => pct is { } p && p < low ? new Hit(sev, Value: N(p) + "%") : null;
+    static Hit? Low(double? pct, double low, AuraSeverity sev) => pct is { } p && p < low ? new Hit(sev, Value: p < 8 ? "<8%" : N(p) + "%") : null; // the globe's lowest part can't be read
 
     static Hit? Recent(DateTimeOffset? at, DateTimeOffset now, double seconds, AuraSeverity sev, string? value = null, string? label = null)
     {
@@ -55,6 +65,14 @@ public sealed class AuraEngine(IReadOnlyList<Mechanic> catalog)
         return new Hit(sev, 1 - age.TotalSeconds / seconds, value, label);
     }
 
+    /// <summary>The time left keeps counting down between reads at the last known rate; without a rate, the life last seen.</summary>
+    static Hit Boss(FightReading b, TimeSpan since)
+    {
+        if (b.SecondsLeft is not { } left) return new Hit(AuraSeverity.Info, Math.Clamp(b.Percent / 100, 0, 1), N(b.Percent) + "%");
+        var now = Math.Max(0, left - since.TotalSeconds);
+        return new Hit(AuraSeverity.Info, Math.Clamp((b.Percent - b.PctPerSec * since.TotalSeconds) / 100, 0, 1), "~" + N(now) + "s");
+    }
+
     static Dictionary<string, (AuraSource, Func<AuraInputs, Hit?>)> BuildTriggers()
     {
         var t = new Dictionary<string, (AuraSource, Func<AuraInputs, Hit?>)>
@@ -62,13 +80,9 @@ public sealed class AuraEngine(IReadOnlyList<Mechanic> catalog)
             ["life-low"] = (AuraSource.Screen, i => Low(i.Screen!.LifePct, i.LowPct, AuraSeverity.Danger)),
             ["mana-low"] = (AuraSource.Screen, i => Low(i.Screen!.ManaPct, i.LowPct, AuraSeverity.Warning)),
             ["es-low"] = (AuraSource.Screen, i => Low(i.Screen!.EsPct, i.LowPct, AuraSeverity.Warning)),
-            ["flask-ready"] = (AuraSource.Screen, i => i.Screen!.Flasks.Count(f => f >= 0.99) is > 0 and var n
-                ? new Hit(AuraSeverity.Info, Value: n.ToString(CultureInfo.InvariantCulture)) : null),
-            ["flask-empty"] = (AuraSource.Screen, i => i.Screen!.Flasks.Count(f => f < 0.05) is > 0 and var n
-                ? new Hit(AuraSeverity.Warning, Value: n.ToString(CultureInfo.InvariantCulture)) : null),
-            ["boss"] = (AuraSource.Screen, i => i.Screen!.Boss is { Active: true } b
-                ? new Hit(AuraSeverity.Info, Math.Clamp(b.Percent / 100, 0, 1), b.SecondsLeft is { } s ? N(s) + "s" : N(b.Percent) + "%")
-                : null),
+            ["flask-ready"] = (AuraSource.Screen, i => i.Screen!.Flask >= 0.95 ? new Hit(AuraSeverity.Info) : null),
+            ["flask-empty"] = (AuraSource.Screen, i => i.Screen!.Flask < 0.08 ? new Hit(AuraSeverity.Warning) : null),
+            ["boss"] = (AuraSource.Screen, i => i.Screen!.Boss is { Active: true } b ? Boss(b, i.Now - i.Screen.At) : null),
 
             ["zone-timer"] = (AuraSource.Log, i => i.Session.ZoneSince is { } z && i.Now - z is { Ticks: >= 0 } since
                 ? new Hit(AuraSeverity.Info, Value: $"{(int)since.TotalMinutes}:{since.Seconds:00}") : null),
@@ -87,14 +101,6 @@ public sealed class AuraEngine(IReadOnlyList<Mechanic> catalog)
             // drawn on the game's own tree by the app's TreeWatcher, never as a tile: its switch is all the engine holds
             ["tree-highlight"] = (AuraSource.Screen, _ => null),
         };
-        // ailments and charges on the player: matched on the buff bar, keyed by mechanic id
-        foreach (var id in new[] { "ignited", "chilled", "frozen", "shocked", "electrocuted", "bleeding", "poisoned", "cursed",
-                     "power-charges", "frenzy-charges", "endurance-charges" })
-        {
-            var sev = id is "frozen" or "electrocuted" ? AuraSeverity.Danger
-                : id.EndsWith("-charges", StringComparison.Ordinal) ? AuraSeverity.Info : AuraSeverity.Warning;
-            t[id] = (AuraSource.Screen, i => i.Screen!.Buffs.TryGetValue(id, out var left) ? new Hit(sev, left) : null);
-        }
         return t;
     }
 }

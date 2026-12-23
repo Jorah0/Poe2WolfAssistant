@@ -2,16 +2,32 @@ using System.Runtime.InteropServices;
 
 namespace Poe2Assistant.Core.Tree;
 
-/// <summary>Where the passive tree sits on screen: screen = <see cref="Scale"/>·tree + (<see cref="Dx"/>, <see cref="Dy"/>) (it never rotates).</summary>
+/// <summary>Where the passive tree sits on screen (distances here are in 4K pixels: <see cref="ToWindow"/>): screen = <see cref="Scale"/>·tree + (<see cref="Dx"/>, <see cref="Dy"/>) (it never rotates).</summary>
 /// <param name="Inliers">Allocated nodes that had a bright spot where the fit puts them.</param>
 /// <param name="Rms">Their mean distance from those spots, in pixels.</param>
 public sealed record TreeFit(double Scale, double Dx, double Dy, int Inliers, double Rms)
 {
     public (double X, double Y) ToScreen((double X, double Y) tree) => (Scale * tree.X + Dx, Scale * tree.Y + Dy);
+
+    /// <summary>The same fit in the pixels of a game window this high.</summary>
+    public TreeFit ToWindow(int height)
+    {
+        var k = height / 2160.0;
+        return this with { Scale = Scale * k, Dx = Dx * k, Dy = Dy * k, Rms = Rms * k };
+    }
 }
 
 /// <summary>One ring to draw on the in-game tree, in game-window pixels: a guide pick (green, numbered) or the AI's (blue).</summary>
-public sealed record TreeGlow(double X, double Y, double Radius, bool Guide, int? Order, bool Next);
+public sealed record TreeGlow(double X, double Y, double Radius, GlowKind Kind, int? Order, bool Next, int Set = 0)
+{
+    public bool Guide => Kind == GlowKind.Guide;
+}
+
+/// <summary>What a ring says: take (the guide's, the AI's), refund, move to another weapon set, or whose line a taken node is on.</summary>
+public enum GlowKind { WeaponSet, Guide, Ai, ChangeSet, Remove }
+
+/// <summary>A weapon set's connection in screen pixels (see <see cref="TrackLine"/>).</summary>
+public sealed record TreeGlowLine(double X1, double Y1, double X2, double Y2, int Set, bool Planned);
 
 /// <summary>
 /// Pure: fits the passive tree layout to the screen. B1 from the bright allocated-node spots, B2 from the nodes the
@@ -20,7 +36,7 @@ public sealed record TreeGlow(double X, double Y, double Radius, bool Guide, int
 public static class TreeRegistration
 {
     const int TopSpots = 40, CellPx = 16;
-    const double PanPx = 400, MinHoverApartPx = 200;
+    const double PanPx = 400, MinHoverApartPx = 300;
 
     /// <summary>
     /// The fit that puts the most <paramref name="allocated"/> tree positions within <paramref name="tolPx"/> of a spot
@@ -38,20 +54,24 @@ public static class TreeRegistration
             var near = Enumerable.Range(0, 7).Select(i => previous.Scale * (0.97 + 0.01 * i));
             if (Search(near, spots, allocated, grid, tolPx, minInliers, (s, n) => Dist(previous.ToScreen(n), s) <= PanPx) is { } f) return f;
         }
-        // ponytail: 160 geometric steps over 0.02–0.6 px/unit (the plan's 40 are ~9% apart: a node 2000 units from the
-        // anchor lands 30 px off at 4K); a coarse-to-fine search would cut the work if the tree fit ever shows in a profile.
-        const int steps = 160;
-        var sweep = Enumerable.Range(0, steps).Select(i => 0.02 * Math.Pow(0.6 / 0.02, i / (double)(steps - 1)));
+        // The zoom levels seen in game are 0.25–0.62 px/unit at 4K. Nothing below 0.2: there the whole build shrinks onto
+        // a few spots and "fits". The upper end is a guess for the closest zoom.
+        const int steps = 240;
+        var sweep = Enumerable.Range(0, steps).Select(i => 0.2 * Math.Pow(1.25 / 0.2, i / (double)(steps - 1)));
         return Search(sweep, spots, allocated, grid, tolPx, minInliers, null);
     }
 
-    /// <summary>Two hovered nodes at least 200 px apart on screen give the fit directly; closer ones are too imprecise.</summary>
+    /// <summary>
+    /// Two hovered nodes at least 300 px apart from left to right give the fit. Only X sets the zoom: it comes from the
+    /// tooltip, which opens centred over its node, while Y is the cursor's, up to a node's size off.
+    /// </summary>
     public static TreeFit? FromHovers(((double X, double Y) Tree, (double X, double Y) Screen) a, ((double X, double Y) Tree, (double X, double Y) Screen) b)
     {
-        var screen = Dist(a.Screen, b.Screen);
-        var tree = Dist(a.Tree, b.Tree);
-        if (screen < MinHoverApartPx || tree <= 0) return null;
+        double screen = b.Screen.X - a.Screen.X, tree = b.Tree.X - a.Tree.X;
+        if (Math.Abs(screen) < MinHoverApartPx || tree == 0) return null;
         var s = screen / tree;
+        if (s is < 0.2 or > 1.25) return null; // no zoom level the game has
+        if (Math.Abs(b.Screen.Y - a.Screen.Y - s * (b.Tree.Y - a.Tree.Y)) > 2 * HoverPx) return null; // not the two nodes it was told
         return new TreeFit(s, (a.Screen.X + b.Screen.X - s * (a.Tree.X + b.Tree.X)) / 2,
             (a.Screen.Y + b.Screen.Y - s * (a.Tree.Y + b.Tree.Y)) / 2, 2, 0);
     }
@@ -60,8 +80,11 @@ public static class TreeRegistration
     public static TreeFit Reanchor(TreeFit fit, (double X, double Y) tree, (double X, double Y) screen) =>
         fit with { Dx = screen.X - fit.Scale * tree.X, Dy = screen.Y - fit.Scale * tree.Y };
 
+    /// <summary>The cursor is on the node but not on its middle: up to 41 px off in the screenshots measured.</summary>
+    const double HoverPx = 60;
+
     /// <summary>The fit puts the hovered node's tree position within <paramref name="tolPx"/> of where the player hovers.</summary>
-    public static bool Confirms(TreeFit fit, (double X, double Y) tree, (double X, double Y) screen, double tolPx = 12) =>
+    public static bool Confirms(TreeFit fit, (double X, double Y) tree, (double X, double Y) screen, double tolPx = HoverPx) =>
         Dist(fit.ToScreen(tree), screen) <= tolPx;
 
     /// <summary>
@@ -144,20 +167,20 @@ public static class TreeRegistration
         return fit with { Inliers = inliers, Rms = rms };
     }
 
-    /// <summary>Allocated nodes with a spot within tolerance of their prediction, how many land on screen, and the matches.</summary>
+    /// <summary>Spots within tolerance of an allocated node's prediction (a spot is one node: the nearest gets it), how many nodes land on screen, and the matches.</summary>
     static (int Inliers, int OnScreen, List<((double X, double Y) Tree, (double X, double Y) Spot)> Pairs) Score(
         TreeFit fit, IReadOnlyList<(double X, double Y)> allocated, SpotGrid grid, double tolPx)
     {
-        var pairs = new List<((double X, double Y), (double X, double Y))>();
+        var taken = new Dictionary<(double X, double Y), ((double X, double Y) Tree, double D)>();
         var onScreen = 0;
         foreach (var n in allocated)
         {
             var p = fit.ToScreen(n);
             if (!grid.Covers(p)) continue;
             onScreen++;
-            if (grid.Nearest(p, tolPx) is { } s) pairs.Add((n, s));
+            if (grid.Nearest(p, tolPx) is { } s && Dist(p, s) is var d && (!taken.TryGetValue(s, out var other) || d < other.D)) taken[s] = (n, d);
         }
-        return (pairs.Count, onScreen, pairs);
+        return (taken.Count, onScreen, taken.Select(t => (t.Value.Tree, t.Key)).ToList());
     }
 
     /// <summary>Spots hashed into 16-px cells; "on screen" = inside the spots' bounding box (plus tolerance).</summary>
@@ -201,22 +224,39 @@ public static class TreeGlows
     /// <summary>
     /// The guide's next nodes (numbered in tracker order, the first is next) and the AI's pick (next only when the guide
     /// has none). Nodes without an id, unknown to the tree, without a place, or on an ascendancy are left out: the first
-    /// version glows the main tree only. Radius by kind (small 1, notable 1.4, keystone 1.8) and zoom (scale / 0.17).
+    /// version glows the main tree only. A ring sits just outside its node: the game draws them 52, 71 and 97 px per unit
+    /// of zoom in radius (small, notable, keystone).
     /// </summary>
-    public static IReadOnlyList<TreeGlow> For(TalentTracker tracker, PassiveTree tree, TreeFit fit, double baseRadiusPx = 26)
+    public static IReadOnlyList<TreeGlow> For(TalentTracker tracker, PassiveTree tree, TreeFit fit)
     {
-        TreeGlow? Place(TrackerNode t, bool guide, int? order, bool next)
+        TreeGlow? Place(TrackerNode t, GlowKind what, int? order, bool next)
         {
             if (t.Id is not { } id || !tree.Nodes.TryGetValue(id, out var n) || n.Ascendancy is not null || n.Pos is not { } pos) return null;
-            var kind = n.Kind switch { NodeKind.Keystone => 1.8, NodeKind.Notable => 1.4, _ => 1.0 };
+            var kind = n.Kind switch { NodeKind.Keystone => 106, NodeKind.Notable => 79, _ => 58 };
             var (x, y) = fit.ToScreen(pos);
-            return new TreeGlow(x, y, baseRadiusPx * kind * fit.Scale / 0.17, guide, order, next);
+            return new TreeGlow(x, y, kind * fit.Scale, what, order, next, t.Set);
         }
 
         var glows = new List<TreeGlow>();
         for (var i = 0; i < tracker.Next.Count; i++)
-            if (Place(tracker.Next[i], true, i + 1, i == 0) is { } g) glows.Add(g);
-        if (tracker.AiPick is { } ai && Place(ai, false, null, tracker.Next.Count == 0) is { } a) glows.Add(a);
+            if (Place(tracker.Next[i], GlowKind.Guide, i + 1, i == 0) is { } g) glows.Add(g);
+        if (tracker.AiPick is { } ai && Place(ai, GlowKind.Ai, null, tracker.Next.Count == 0) is { } a) glows.Add(a);
+        for (var i = 0; i < tracker.Remove.Count; i++)
+            if (Place(tracker.Remove[i], GlowKind.Remove, i + 1, false) is { } r) glows.Add(r);
+        foreach (var c in tracker.Changes)
+            if (Place(c, GlowKind.ChangeSet, null, false) is { } m) glows.Add(m);
+        var said = tracker.Remove.Concat(tracker.Changes).Select(n => n.Id).ToHashSet(); // one ring per node, the one that asks for something
+        foreach (var (id, set) in tracker.TakenSets.Where(s => !said.Contains(s.Key)))
+            if (Place(new TrackerNode("", NodeKind.Small, Id: id, Set: set), GlowKind.WeaponSet, null, false) is { } w) glows.Add(w);
         return glows;
     }
+
+    /// <summary>The tracker's weapon-set lines where they run on screen; lines to a node without a place are left out.</summary>
+    public static IReadOnlyList<TreeGlowLine> LinesFor(TalentTracker tracker, PassiveTree tree, TreeFit fit) => tracker.Lines
+        .Where(l => tree.Nodes.GetValueOrDefault(l.A)?.Pos is not null && tree.Nodes.GetValueOrDefault(l.B)?.Pos is not null)
+        .Select(l =>
+        {
+            var (a, b) = (fit.ToScreen(tree.Nodes[l.A].Pos!.Value), fit.ToScreen(tree.Nodes[l.B].Pos!.Value));
+            return new TreeGlowLine(a.X, a.Y, b.X, b.Y, l.Set, l.Planned);
+        }).ToList();
 }

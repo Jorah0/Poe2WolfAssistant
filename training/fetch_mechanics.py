@@ -24,17 +24,17 @@ TRIGGERS = {
     "es-low": ("Energy shield", "Life & resources", "Screen", "Your energy shield is below the set percentage."),
     "flask-ready": ("Flask ready", "Flasks", "Screen", "A flask has full charges."),
     "flask-empty": ("Flask empty", "Flasks", "Screen", "A flask is out of charges."),
-    "ignited": ("Ignite", "Ailments on you", "Screen", "You are burning: fire damage over time."),
-    "chilled": ("Chill", "Ailments on you", "Screen", "You are slowed by cold."),
-    "frozen": ("Freeze", "Ailments on you", "Screen", "You cannot act until the freeze ends."),
-    "shocked": ("Shock", "Ailments on you", "Screen", "You take more damage while shocked."),
-    "electrocuted": ("Electrocute", "Ailments on you", "Screen", "You are stunned by lightning and cannot act."),
-    "bleeding": ("Bleeding", "Ailments on you", "Screen", "Physical damage over time, worse while moving."),
-    "poisoned": ("Poison", "Ailments on you", "Screen", "Chaos damage over time that stacks."),
-    "cursed": ("Curse", "Ailments on you", "Screen", "An enemy curse weakens you."),
-    "power-charges": ("Power charge", "Buffs & charges", "Screen", "You have power charges."),
-    "frenzy-charges": ("Frenzy charge", "Buffs & charges", "Screen", "You have frenzy charges."),
-    "endurance-charges": ("Endurance charge", "Buffs & charges", "Screen", "You have endurance charges."),
+    "ignited": ("Ignite", "Ailments on you", "None", "You are burning: fire damage over time."),
+    "chilled": ("Chill", "Ailments on you", "None", "You are slowed by cold."),
+    "frozen": ("Freeze", "Ailments on you", "None", "You cannot act until the freeze ends."),
+    "shocked": ("Shock", "Ailments on you", "None", "You take more damage while shocked."),
+    "electrocuted": ("Electrocute", "Ailments on you", "None", "You are stunned by lightning and cannot act."),
+    "bleeding": ("Bleeding", "Ailments on you", "None", "Physical damage over time, worse while moving."),
+    "poisoned": ("Poison", "Ailments on you", "None", "Chaos damage over time that stacks."),
+    "cursed": ("Curse", "Ailments on you", "None", "An enemy curse weakens you."),
+    "power-charges": ("Power charge", "Buffs & charges", "None", "You have power charges."),
+    "frenzy-charges": ("Frenzy charge", "Buffs & charges", "None", "You have frenzy charges."),
+    "endurance-charges": ("Endurance charge", "Buffs & charges", "None", "You have endurance charges."),
     "boss": ("Boss", "Boss", "Screen", "Boss life and time to kill from the boss bar."),
     "zone-timer": ("Zone timer", "Zone & timers", "Log", "Time spent in the current zone."),
     "level-up": ("Level up", "Zone & timers", "Log", "You just gained a level."),
@@ -70,6 +70,8 @@ TITLE_TO_TRIGGER = {
     "Level": "level-up", "Character death": "deaths", "Death": "deaths",
     "Resistance": "resist-gap", "Passive skill": "unspent-points",
 }
+
+NOT_MEASURED = "its icon on the HUD hasn't been measured yet: take a reference shot while it shows"
 
 # Why a page can't be tracked, by the subcategory it came from (first match); anything else: no signal.
 REASONS = [
@@ -159,7 +161,8 @@ def main(out_path, raw_path=None):
         if tid and tid not in entries:
             name, cat, source, fallback = TRIGGERS[tid]
             entries[tid] = {"id": tid, "name": name, "category": cat, "source": source, "summary": sentence or fallback,
-                            "defaultOn": source != "Screen", "icon": TRIGGER_ICONS.get(tid) or r["image"]}
+                            "defaultOn": source not in ("Screen", "None"), "icon": TRIGGER_ICONS.get(tid) or r["image"],
+                            **({"untrackable": NOT_MEASURED} if source == "None" else {})}
             continue
         if tid:
             continue  # a second page for the same trigger (e.g. "Ignite" and "Ignited")
@@ -172,7 +175,8 @@ def main(out_path, raw_path=None):
                         "summary": sentence or f"See \"{r['title']}\" on poe2wiki.net.", "defaultOn": False, "untrackable": reason, "icon": r["image"]}
     for tid, (name, cat, source, fallback) in TRIGGERS.items():  # triggers the wiki has no page for
         entries.setdefault(tid, {"id": tid, "name": name, "category": cat, "source": source, "summary": fallback,
-                                 "defaultOn": source != "Screen", "icon": TRIGGER_ICONS.get(tid)})
+                                 "defaultOn": source not in ("Screen", "None"), "icon": TRIGGER_ICONS.get(tid),
+                                 "untrackable": NOT_MEASURED if source == "None" else None})
 
     # triggers first in engine order, then the untrackable list by category and name
     ordered = [entries[t] for t in TRIGGERS] + sorted((e for k, e in entries.items() if k not in TRIGGERS),

@@ -32,14 +32,16 @@ public static class PobCode
         var items = ReadItems(doc.Root.Element("Items"));
         var skills = ReadSkills(doc.Root.Element("Skills"), Int(build.Attribute("mainSocketGroup")?.Value, 1));
 
-        var fp = string.Join(',', nodes.Order()) + "|" + string.Join('\n', items.Select(i => i.Slot + ":" + i.Text));
+        var weaponSets = WeaponSets(spec, nodes);
+        var fp = string.Join(',', nodes.Order()) + "|" + string.Join('\n', items.Select(i => i.Slot + ":" + i.Text))
+                 + string.Concat(weaponSets.OrderBy(w => w.Key).Select(w => $"|{w.Key}:{w.Value}"));
         return new BuildSnapshot(
             Int(build.Attribute("level")?.Value, 1),
             build.Attribute("className")?.Value ?? "",
             build.Attribute("ascendClassName")?.Value ?? "",
             spec?.Attribute("treeVersion")?.Value ?? "",
             nodes, stats, items, skills,
-            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fp))), skillDps);
+            Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fp))), skillDps) { WeaponSets = weaponSets };
     }
 
     /// <summary>A guide's PoB code: every tree spec is a stage, named by its title; gems and gear from the active sets.</summary>
@@ -57,7 +59,7 @@ public static class PobCode
         }).ToList();
         var specs = doc.Root.Element("Tree")?.Elements("Spec").ToList() ?? [];
         return specs.Select((sp, i) => new GuideStage(sp.Attribute("title")?.Value is { Length: > 0 } t ? t : $"Tree {i + 1}",
-            Nodes(sp), gems, items)).ToList();
+            Nodes(sp), gems, items) { WeaponSets = WeaponSets(sp, Nodes(sp).ToHashSet()) }).ToList();
     }
 
     /// <summary>
@@ -102,6 +104,16 @@ public static class PobCode
         using (var z = new ZLibStream(ms, CompressionLevel.Optimal))
             z.Write(Encoding.UTF8.GetBytes(doc.ToString(SaveOptions.DisableFormatting)));
         return Convert.ToBase64String(ms.ToArray()).Replace('+', '-').Replace('/', '_');
+    }
+
+    /// <summary>PoB-PoE2 lists every taken node on the Spec, and again under WeaponSet1, WeaponSet2… when one set owns it.</summary>
+    static Dictionary<int, int> WeaponSets(XElement? spec, IReadOnlySet<int> taken)
+    {
+        var sets = new Dictionary<int, int>();
+        foreach (var e in spec?.Elements() ?? [])
+            if (e.Name.LocalName is var name && name.StartsWith("WeaponSet", StringComparison.Ordinal) && Int(name[9..], 0) is > 0 and var set)
+                foreach (var n in Nodes(e).Where(taken.Contains)) sets.TryAdd(n, set);
+        return sets;
     }
 
     static List<int> Nodes(XElement? spec) => (spec?.Attribute("nodes")?.Value ?? "")
@@ -174,7 +186,8 @@ public static class PobCode
             sk.Attribute("label")?.Value,
             sk.Attribute("enabled")?.Value != "false",
             i + 1 == mainGroup,
-            sk.Elements("Gem").Select(g => g.Attribute("nameSpec")?.Value ?? "").Where(n => n.Length > 0).ToList())).ToList();
+            sk.Elements("Gem").Select(g => g.Attribute("nameSpec")?.Value ?? "").Where(n => n.Length > 0).ToList(),
+            Enumerable.Range(1, 3).Where(n => sk.Attribute($"set{n}")?.Value == "true").ToList() is [var only] ? only : 0)).ToList();
     }
 
     static int Int(string? s, int fallback) =>

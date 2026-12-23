@@ -14,20 +14,30 @@ namespace Poe2Assistant.App;
 /// <summary>
 /// Aura-style displays for the talent tracker, the same in the overlay and the Planner: a stage progress bar, and
 /// talent tiles shaped by kind (circle, big circle for a notable, diamond for a keystone) with an order badge.
-/// Green is the guide, blue the AI. The next talent glows, and a ring pulses around it a few times when it changes.
+/// Green is the guide, blue the AI, red a talent to refund or move; each weapon set has its own colour. The next talent
+/// glows, and a ring pulses around it a few times when it changes.
 /// </summary>
 static class Auras
 {
     public static readonly Brush Guide = Frozen(Color.FromRgb(0x5b, 0xd9, 0x8a)), AiBlue = Frozen(Color.FromRgb(0x8e, 0xc5, 0xff)),
         Track = Frozen(Color.FromRgb(0x26, 0x2d, 0x35)), TileFill = Frozen(Color.FromRgb(0x1b, 0x21, 0x29)),
-        BadgeInk = Frozen(Color.FromRgb(0x10, 0x14, 0x18));
+        BadgeInk = Frozen(Color.FromRgb(0x10, 0x14, 0x18)), Refund = Frozen(Color.FromRgb(0xff, 0x55, 0x4a));
+
+    static readonly Brush[] SetColours =
+        [Frozen(Color.FromRgb(0xb1, 0x8c, 0xff)), Frozen(Color.FromRgb(0xff, 0x9a, 0x3d)), Frozen(Color.FromRgb(0x35, 0xd0, 0xc0))];
+
+    /// <summary>The colour of a weapon set's line and rings: 1 violet, 2 orange, 3 teal. The shared way ahead (0) is the guide's green.</summary>
+    public static Brush ForSet(int set) => set <= 0 ? Guide : SetColours[(set - 1) % SetColours.Length];
+
+    /// <summary>A weapon set as the game numbers it: I, II, III.</summary>
+    public static string SetMark(int set) => set switch { 0 => "all", 1 => "I", 2 => "II", 3 => "III", _ => set.ToString(System.Globalization.CultureInfo.InvariantCulture) };
 
     static Brush Frozen(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
 
     /// <summary>The whole tracker: the stage bar (with a guide) and a row of the guide's next talents and the AI's pick.</summary>
     public static UIElement? Group(TalentTracker? t, bool pulse, double tile = 34)
     {
-        if (t is null) return null;
+        if (t is null || t is { Stage: null, Next.Count: 0, AiPick: null }) return null; // weapon-set lines alone belong on the tree
         var panel = new StackPanel { Margin = new Thickness(0, 4, 0, 4) };
         if (t.Stage is not null) panel.Children.Add(Bar($"{t.Stage} · talents {t.Taken}/{t.Total}", t.Taken, t.Total));
         var row = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
@@ -44,6 +54,13 @@ static class Auras
             row.Children.Add(Tile(ai, "AI", AiBlue, glow: t.Next.Count == 0, pulse, tile,
                 $"{(t.AiTier == "claude" ? "Claude" : "Local AI")} suggests: {ai.Name}"));
         panel.Children.Add(row);
+        var fix = t.Remove.Select(n => n.Name).Concat(t.Changes.Select(n => $"{n.Name} → {(n.Set == 0 ? "both sets" : "set " + SetMark(n.Set))}")).ToList();
+        if (fix.Count > 0)
+            panel.Children.Add(new TextBlock
+            {
+                Text = "Refund or move: " + string.Join(" · ", fix.Take(2)) + (fix.Count > 2 ? $" · +{fix.Count - 2}" : ""),
+                Foreground = Refund, FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0),
+            });
         return panel;
     }
 
@@ -202,30 +219,63 @@ static class Auras
     /// One talent on the game's own passive tree, placed on a game-sized canvas (<paramref name="dpi"/>: device pixels
     /// per DIP): a soft warm glow inside a ring, green for the guide (with its order number) or blue for the AI. The
     /// next one is brighter, with a static glow; <paramref name="pulse"/> adds the 3-time ring when it just changed.
+    /// Red asks for a refund ("×1" first) or a move ("→ II"); a thin ring marks a taken node on a weapon set's line, and
+    /// a talent to take in one set has that set's ring around its own.
     /// </summary>
     public static FrameworkElement TreeRing(TreeGlow g, double dpi, bool pulse)
     {
         var size = 2 * g.Radius / dpi;
-        var color = g.Guide ? Guide : AiBlue;
+        var quiet = g.Kind == GlowKind.WeaponSet;
+        var color = g.Kind switch
+        {
+            GlowKind.Guide => Guide, GlowKind.Ai => AiBlue, GlowKind.WeaponSet => ForSet(g.Set), _ => Refund,
+        };
         var box = new Grid { Width = size + 16, Height = size + 16, IsHitTestVisible = false };
         box.Children.Add(new Ellipse
         {
-            Width = size, Height = size, Fill = WarmGlow, Stroke = color, StrokeThickness = g.Next ? 3 : 2, Opacity = g.Next ? 1 : 0.75,
+            Width = size, Height = size, Fill = quiet || color == Refund ? null : WarmGlow, Stroke = color,
+            StrokeThickness = g.Next || color == Refund ? 3 : 2, Opacity = g.Next || color == Refund ? 1 : 0.75,
             Effect = g.Next ? new DropShadowEffect { BlurRadius = 12, ShadowDepth = 0, Opacity = 0.9, Color = ((SolidColorBrush)color).Color } : null,
         });
         if (pulse && SystemParameters.ClientAreaAnimation) box.Children.Add(Halo(size + 12, color));
-        if (g.Order is { } n)
+        if (!quiet && g.Kind is GlowKind.Guide or GlowKind.Ai && g.Set > 0)
+            box.Children.Add(new Ellipse { Width = size + 10, Height = size + 10, Stroke = ForSet(g.Set), StrokeThickness = 2 });
+        var badge = g.Kind switch
+        {
+            GlowKind.Remove => "×" + g.Order?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            GlowKind.ChangeSet => "→ " + SetMark(g.Set),
+            _ => g.Order?.ToString(System.Globalization.CultureInfo.InvariantCulture) + (!quiet && g.Set > 0 ? " " + SetMark(g.Set) : ""),
+        };
+        if (quiet) // which set, in small print beside the ring: its colour must not be the only sign
+            box.Children.Add(new TextBlock
+            {
+                Text = SetMark(g.Set), FontSize = 11, FontWeight = FontWeights.Bold, Foreground = color, Opacity = 0.9,
+                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                RenderTransform = new TranslateTransform(size * 0.36 + 7, size * 0.36 + 7), // just outside the ring, lower right
+            });
+        if (badge.Length > 0)
             box.Children.Add(new Border
             {
                 Background = color, CornerRadius = new CornerRadius(8), Padding = new Thickness(5, 0, 5, 0),
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
-                Child = new TextBlock { Text = n.ToString(System.Globalization.CultureInfo.InvariantCulture), FontWeight = FontWeights.Bold, FontSize = 12, Foreground = BadgeInk },
+                Child = new TextBlock { Text = badge, FontWeight = FontWeights.Bold, FontSize = 12, Foreground = BadgeInk },
             });
-        AutomationProperties.SetName(box, g.Order is { } o ? $"Guide talent {o}" : "AI talent");
+        AutomationProperties.SetName(box, g.Kind switch
+        {
+            GlowKind.Guide => $"Guide talent {g.Order}", GlowKind.Ai => "AI talent", GlowKind.Remove => $"Refund talent {g.Order}",
+            GlowKind.ChangeSet => $"Move talent to weapon set {SetMark(g.Set)}", _ => $"Weapon set {SetMark(g.Set)}",
+        });
         Canvas.SetLeft(box, g.X / dpi - box.Width / 2);
         Canvas.SetTop(box, g.Y / dpi - box.Height / 2);
         return box;
     }
+
+    /// <summary>A weapon set's connection on the game's own tree: solid where taken, dashed for the way ahead.</summary>
+    public static Line TreeLine(TreeGlowLine l, double dpi) => new()
+    {
+        X1 = l.X1 / dpi, Y1 = l.Y1 / dpi, X2 = l.X2 / dpi, Y2 = l.Y2 / dpi, Stroke = ForSet(l.Set), StrokeThickness = 3,
+        StrokeDashArray = l.Planned ? [3, 2] : null, Opacity = 0.7, IsHitTestVisible = false,
+    };
 
     /// <summary>"+N": auras that did not fit in the group.</summary>
     public static FrameworkElement Overflow(int n, double size)

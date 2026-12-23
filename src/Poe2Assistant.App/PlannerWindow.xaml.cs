@@ -207,11 +207,13 @@ public partial class PlannerWindow : Window
         var picks = _engine.Checklist?.Items.Where(i => i is { Kind: ChecklistKind.Passive, Done: false, NodeId: not null })
             .Select(i => i.NodeId!.Value).ToList() ?? [];
         var p = _engine.Progress;
-        var key = $"{b?.Fingerprint}|{t is null}|{string.Join(',', picks)}|{p?.Stage}|{string.Join(',', p?.Path ?? [])}|{tracker?.Key()}";
+        var key = $"{b?.Fingerprint}|{t is null}|{string.Join(',', picks)}|{p?.Stage}|{string.Join(',', p?.Path ?? [])}|{string.Join(',', p?.OffGuide ?? [])}|{tracker?.Key()}"
+            + $"|{string.Join(',', p?.Path.Select(id => p.WeaponSets.GetValueOrDefault(id)) ?? [])}|{string.Join(',', b?.WeaponSets.Values.Distinct().Order().Select(b.WeaponLineName) ?? [])}";
         if (key == _routeKey) return;
         _routeKey = key;
         TrackerHost.Content = Auras.Group(tracker, pulse: true, tile: 40);
         TreeCanvas.Children.Clear();
+        WeaponSetLegend.Children.Clear();
         _route = [];
         _view = null; // nothing drawn: a double-click has nothing to fit
 
@@ -224,15 +226,22 @@ public partial class PlannerWindow : Window
         if (b.Fingerprint != _drawnBuild) _fitted = false;
         _drawnBuild = b.Fingerprint;
         Draw(RouteView.Of(t, b.AllocatedNodes, route, pad: 300, whole: true, ascendancy: b.AscendancyName,
-            guidePath: p?.Path, guideLater: p?.Unreached.ToHashSet(), offGuide: p?.OffGuide.ToHashSet()));
+            guidePath: p?.Path, guideLater: p?.Unreached.ToHashSet(), offGuide: p is { Related: true } ? p.OffGuide.ToHashSet() : null), tracker);
+        ShowWeaponSets(b);
         string Name(int id) => t.Nodes.GetValueOrDefault(id)?.Name ?? id.ToString();
         var lines = new List<string>();
         if (p is { Stage: { } stage })
             lines.Add(p.Path.Count == 0
                 ? $"Guide · {stage}: {(p.Taken >= p.Total ? "every talent of this stage is taken." : "its next talent isn't connected to your tree yet.")}"
                 : $"Guide · {stage}, {p.Path.Count} to take in this order: " + string.Join(" · ", p.Path.Select((id, i) => $"{i + 1}. {Name(id)}"))
-                  + (p.OffGuide.Count > 0 ? $"\nTaken but not in the guide: {string.Join(", ", p.OffGuide.Select(Name))}" : ""));
-        else if (_engine.Guide is null) lines.Add("No guide: load one in Settings → Build guide to see what it says to take.");
+                  );
+        if (p is { Remove.Count: > 0 }) lines.Add($"Refund, in this order: {string.Join(" · ", p.Remove.Select((id, i) => $"×{i + 1} {Name(id)}"))}");
+        if (p is { SetChanges.Count: > 0 })
+            lines.Add($"Move to another weapon set: {string.Join(" · ", p.SetChanges.Select(c => $"{Name(c.Key)} → {Auras.SetMark(c.Value)}"))}");
+        if (p is { Stage: not null, Related: false }) lines.Add("This guide shares no talent with your build, so it can't say what to refund. Is it the right guide?");
+        else if (p?.OffGuide.Except(p.Remove).ToList() is { Count: > 0 } wait)
+            lines.Add($"Not in this stage, but keep for now (a later stage or a talent you need hangs on them): {string.Join(", ", wait.Select(Name))}");
+        if (_engine.Guide is null) lines.Add("No guide: load one in Settings → Build guide to see what it says to take and refund.");
         var guided = p?.Path.ToHashSet() ?? [];
         var aiOwn = route.Distinct().Where(id => !guided.Contains(id)).ToList(); // numbered as on the tree
         lines.Add(route.Count == 0
@@ -243,7 +252,19 @@ public partial class PlannerWindow : Window
         RouteText.Text = string.Join("\n", lines);
     }
 
-    void Draw(RouteView v)
+    /// <summary>The legend's weapon sets: each line's colour, its weapon and skills, and how many points it holds.</summary>
+    void ShowWeaponSets(BuildSnapshot b)
+    {
+        foreach (var set in b.WeaponSets.GroupBy(s => s.Value).OrderBy(s => s.Key))
+        {
+            var text = new TextBlock { Margin = new Thickness(0, 0, 12, 0) };
+            text.Inlines.Add(new System.Windows.Documents.Run("━◯ ") { Foreground = Auras.ForSet(set.Key), FontWeight = FontWeights.Bold });
+            text.Inlines.Add($"set {Auras.SetMark(set.Key)}: {b.WeaponLineName(set.Key)} ({set.Count()} points)");
+            WeaponSetLegend.Children.Add(text);
+        }
+    }
+
+    void Draw(RouteView v, TalentTracker? tracker)
     {
         if (v.Nodes.Count == 0) return;
         _view = v;
@@ -251,16 +272,24 @@ public partial class PlannerWindow : Window
         TreeCanvas.Height = Math.Max(v.Height, 1);
         var byId = v.Nodes.ToDictionary(n => n.Id);
         const double k = 1; // tree units: the zoom makes them readable
+        var remove = (tracker?.Remove ?? []).Select((n, i) => (n.Id, At: i + 1)).Where(x => x.Id is not null).ToDictionary(x => x.Id!.Value, x => x.At);
+        var move = (tracker?.Changes ?? []).Where(n => n.Id is not null).ToDictionary(n => n.Id!.Value, n => n.Set);
+        var sets = new Dictionary<int, int>(tracker?.TakenSets ?? new Dictionary<int, int>()); // taken, and the guide's next few
+        foreach (var n in tracker?.Next ?? []) if (n is { Id: { } id, Set: > 0 }) sets[id] = n.Set;
+        var tracks = (tracker?.Lines ?? []).Where(l => l.Set > 0).ToDictionary(l => (Math.Min(l.A, l.B), Math.Max(l.A, l.B)));
+        bool Apart(int x, int y) => sets.GetValueOrDefault(x) is > 0 and var i && sets.GetValueOrDefault(y) is > 0 and var j && i != j; // two sets never connect
         foreach (var (a, b) in v.Edges)
         {
             var (na, nb) = (byId[a], byId[b]);
             var lit = Lit(na.State) && Lit(nb.State);
+            var track = tracks.GetValueOrDefault((Math.Min(a, b), Math.Max(a, b)));
             TreeCanvas.Children.Add(new Line
             {
                 X1 = na.X - v.Left, Y1 = na.Y - v.Top, X2 = nb.X - v.Left, Y2 = nb.Y - v.Top,
-                Stroke = !lit ? EdgeGrey : na.State == NodeState.GuideNext || nb.State == NodeState.GuideNext ? Green
+                Stroke = track is not null ? Auras.ForSet(track.Set) : !lit || Apart(a, b) ? EdgeGrey : na.State == NodeState.GuideNext || nb.State == NodeState.GuideNext ? Green
                     : na.State == NodeState.Route || nb.State == NodeState.Route ? Blue : Gold,
-                StrokeThickness = (lit ? 14 : 8) * k,
+                StrokeThickness = (track is not null ? 20 : lit ? 14 : 8) * k,
+                StrokeDashArray = track is { Planned: true } ? [2, 1] : null,
             });
         }
         foreach (var n in v.Nodes.OrderBy(n => n.State)) // route last, on top
@@ -270,6 +299,25 @@ public partial class PlannerWindow : Window
                 NodeKind.Keystone => 110, NodeKind.Notable => 80, NodeKind.JewelSocket => 70,
                 NodeKind.ClassStart or NodeKind.AscendancyStart => 90, _ => 46,
             };
+            if (sets.TryGetValue(n.Id, out var set))
+            {
+                var ring = new Ellipse { Width = size + 44, Height = size + 44, Stroke = Auras.ForSet(set), StrokeThickness = 10 * k, IsHitTestVisible = false };
+                Canvas.SetLeft(ring, n.X - v.Left - size / 2.0 - 22);
+                Canvas.SetTop(ring, n.Y - v.Top - size / 2.0 - 22);
+                TreeCanvas.Children.Add(ring);
+                var mark = new TextBlock { Text = Auras.SetMark(set), FontSize = 70 * k, FontWeight = FontWeights.Bold, Foreground = Auras.ForSet(set), IsHitTestVisible = false };
+                Canvas.SetLeft(mark, n.X - v.Left + size / 2.0 + 10);
+                Canvas.SetTop(mark, n.Y - v.Top + size / 2.0 - 20);
+                TreeCanvas.Children.Add(mark);
+            }
+            if (remove.ContainsKey(n.Id) || move.ContainsKey(n.Id))
+            {
+                var ring = new Ellipse { Width = size + 90, Height = size + 90, Stroke = Red, StrokeThickness = 18 * k, IsHitTestVisible = false };
+                Canvas.SetLeft(ring, n.X - v.Left - size / 2.0 - 45);
+                Canvas.SetTop(ring, n.Y - v.Top - size / 2.0 - 45);
+                TreeCanvas.Children.Add(ring);
+            }
+            var fix = remove.TryGetValue(n.Id, out var nth) ? $"×{nth}" : move.TryGetValue(n.Id, out var to) ? $"→ {Auras.SetMark(to)}" : null;
             var dot = new Ellipse
             {
                 Width = size, Height = size,
@@ -277,25 +325,27 @@ public partial class PlannerWindow : Window
                 {
                     NodeState.GuideNext => Green, NodeState.Route => Blue, NodeState.Allocated or NodeState.OffGuide => Gold, _ => Grey,
                 },
-                // a ring says who wants it: red, taken but not the guide's; green, the guide's later this stage
-                Stroke = n.State switch { NodeState.OffGuide => Red, NodeState.GuideLater => Green, _ => null },
+                // a ring says who wants it: red, refund or move it (dashed: not the guide's, but keep it for now); green, the guide's later this stage
+                Stroke = fix is not null || n.State == NodeState.OffGuide ? Red : n.State == NodeState.GuideLater ? Green : null,
+                StrokeDashArray = fix is null && n.State == NodeState.OffGuide ? [1, 0.7] : null,
                 StrokeThickness = 16 * k,
                 ToolTip = n.Name, // the full card is built when it opens: thousands of nodes, few pointed at
                 Cursor = Cursors.Arrow,
             };
-            dot.ToolTipOpening += (_, _) => { if (dot.ToolTip is string) dot.ToolTip = NodeTip(n); };
+            dot.ToolTipOpening += (_, _) => { if (dot.ToolTip is string) dot.ToolTip = NodeTip(n, fix, sets.GetValueOrDefault(n.Id)); };
             ToolTipService.SetInitialShowDelay(dot, 150);
-            AutomationProperties.SetName(dot, n.Name);
+            AutomationProperties.SetName(dot, n.Name + (set > 0 ? $", weapon set {Auras.SetMark(set)}" : "")
+                + (nth > 0 ? $", refund number {nth}" : move.TryGetValue(n.Id, out var goes) ? $", move to weapon set {Auras.SetMark(goes)}" : ""));
             Canvas.SetLeft(dot, n.X - v.Left - size / 2.0);
             Canvas.SetTop(dot, n.Y - v.Top - size / 2.0);
             TreeCanvas.Children.Add(dot);
             if (n.State == NodeState.GuideNext && n.Order == 1)
                 dot.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Color.FromRgb(0x5b, 0xd9, 0x8a), BlurRadius = 60, ShadowDepth = 0 };
-            if (n.Order == 0) continue;
+            if (n.Order == 0 && fix is null) continue;
             var label = new TextBlock
             {
-                Text = n.State == NodeState.Route ? $"AI {n.Order}" : n.Order.ToString(), FontSize = 110 * k, FontWeight = FontWeights.Bold,
-                Foreground = n.State == NodeState.Route ? Blue : Brushes.White, IsHitTestVisible = false,
+                Text = fix ?? (n.State == NodeState.Route ? $"AI {n.Order}" : n.Order.ToString()), FontSize = 110 * k, FontWeight = FontWeights.Bold,
+                Foreground = fix is not null ? Red : n.State == NodeState.Route ? Blue : Brushes.White, IsHitTestVisible = false,
             };
             // guide numbers sit above-right, AI labels below-right, so neighbouring picks of the two don't overlap
             Canvas.SetLeft(label, n.X - v.Left + size / 2.0);
@@ -308,7 +358,7 @@ public partial class PlannerWindow : Window
     static bool Lit(NodeState s) => s is NodeState.Allocated or NodeState.OffGuide or NodeState.Route or NodeState.GuideNext;
 
     /// <summary>What pointing at a node shows: its name, kind, every stat line and whether it is taken.</summary>
-    static ToolTip NodeTip(ViewNode n)
+    static ToolTip NodeTip(ViewNode n, string? fix, int set)
     {
         var panel = new StackPanel { MaxWidth = 360 };
         panel.Children.Add(new TextBlock { Text = n.Name, FontWeight = FontWeights.Bold, FontSize = 14 });
@@ -323,12 +373,12 @@ public partial class PlannerWindow : Window
         panel.Children.Add(new TextBlock
         {
             Margin = new Thickness(0, 6, 0, 0), FontWeight = FontWeights.SemiBold,
-            Text = n.State switch
+            Text = (set > 0 ? $"Weapon set {Auras.SetMark(set)} · " : "") + (fix is not null ? fix[0] == '×' ? $"Refund, number {fix[1..]}: the guide doesn't use it" : $"Move to weapon set {fix[2..]}" : n.State switch
             {
-                NodeState.Allocated => "Allocated", NodeState.OffGuide => "Allocated, but the guide doesn't take it",
+                NodeState.Allocated => "Allocated", NodeState.OffGuide => "Allocated, not in this guide stage: keep it for now",
                 NodeState.GuideNext => $"Guide: take {(n.Order == 1 ? "next" : $"as number {n.Order}")}", NodeState.GuideLater => "Guide: later this stage",
                 NodeState.Route => $"AI suggests, step {n.Order}", _ => "Not allocated",
-            },
+            }),
         });
         return new ToolTip { Content = panel };
     }

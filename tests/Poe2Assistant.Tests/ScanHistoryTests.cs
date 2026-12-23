@@ -104,31 +104,35 @@ public class ScanHistoryTests
     }
 
     [Fact]
-    public void Interval_panel_read_needs_three_stats_and_only_speaks_on_a_change()
+    public void An_automatic_panel_read_only_speaks_on_a_change_and_holds_back_a_sudden_jump()
     {
         var e = new AssistantEngine(new FakeAdvisor(), null, MiniTree, new SessionTracker(T0, "Kaelis"), "Kaelis");
-        Assert.False(e.OnOcr([(Stat.Life, 900), (Stat.ColdRes, 40)], T0, fromInterval: true)); // panel closed: noise
+        string Life() => e.Snapshot(T0).Stats.Single(s => s.Label == "Life").Value;
+        Assert.False(e.OnOcr([], T0, automatic: true));
         Assert.Empty(e.Snapshot(T0).Notices);
 
-        Assert.True(e.OnOcr([(Stat.Life, 900), (Stat.ColdRes, 40), (Stat.FireRes, 75)], T0, fromInterval: true));
+        Assert.True(e.OnOcr([(Stat.Life, 900), (Stat.ColdRes, 40)], T0, automatic: true));
         Assert.Single(e.Snapshot(T0).Notices);
-        Assert.True(e.OnOcr([(Stat.Life, 900), (Stat.ColdRes, 40), (Stat.FireRes, 75)], T0.AddSeconds(15), fromInterval: true));
+        Assert.True(e.OnOcr([(Stat.Life, 900), (Stat.ColdRes, 40)], T0.AddSeconds(15), automatic: true));
         Assert.Single(e.Snapshot(T0).Notices); // same numbers: no new notice
-        e.OnOcr([(Stat.Life, 950), (Stat.ColdRes, 40), (Stat.FireRes, 75)], T0.AddSeconds(30), fromInterval: true);
-        Assert.Equal(2, e.Snapshot(T0).Notices.Count);
+
+        e.OnOcr([(Stat.Life, 9000)], T0.AddSeconds(30), automatic: true);
+        Assert.Equal("900", Life()); // a misread, or a big gear swap: the next read decides
+        e.OnOcr([(Stat.Life, 9000)], T0.AddSeconds(45), automatic: true);
+        Assert.Equal("9,000", Life());
+        e.OnOcr([(Stat.Life, 950)], T0.AddSeconds(60)); // the player asked: taken at once
+        Assert.Equal("950", Life());
     }
 
     [Fact]
-    public void Interval_read_of_an_item_tooltip_is_not_taken_as_the_characters_stats()
+    public void The_newest_screen_reading_wins_over_pob()
     {
         var e = new AssistantEngine(new FakeAdvisor(), null, MiniTree, new SessionTracker(T0, "Kaelis"), "Kaelis");
-        // A hovered shield's tooltip: "Armour: 312", "Evasion Rating: 280", "Block chance: 26%", "Energy Shield: 60".
-        var tooltip = OcrStatParser.Parse("Armour: 312\nEvasion Rating: 280\nBlock chance: 26%\nEnergy Shield: 60");
-        Assert.Equal(4, tooltip.Count);
-        Assert.False(e.OnOcr(tooltip, T0, fromInterval: true)); // the panel always shows Life and a resistance
-        Assert.False(e.OnOcr([(Stat.Life, 900), (Stat.Armour, 312), (Stat.Evasion, 280)], T0, fromInterval: true));
-        Assert.Empty(e.Snapshot(T0).Notices);
-        Assert.True(e.OnOcr(tooltip, T0)); // a read the player asked for is still taken as is
+        e.OnOcr([(Stat.Strength, 40), (Stat.PhysReduction, 21)], T0);
+        e.OnOcr([(Stat.Strength, 52)], T0.AddMinutes(1), automatic: true);
+        var stats = e.Snapshot(T0.AddMinutes(1)).Stats.ToDictionary(s => s.Label);
+        Assert.Equal(("52", "21%"), (stats["Str"].Value, stats["Phys red"].Value));
+        Assert.StartsWith("OCR", stats["Str"].SourceTag);
     }
 
     [Fact]

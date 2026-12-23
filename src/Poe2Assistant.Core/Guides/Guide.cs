@@ -4,7 +4,11 @@ namespace Poe2Assistant.Core.Guides;
 public sealed record GuideItem(string Slot, string Rarity, string? Name);
 
 /// <summary>One stage of a guide (Campaign, Mapping, Endgame…): its passive nodes in the order the guide takes them.</summary>
-public sealed record GuideStage(string Name, IReadOnlyList<int> Nodes, IReadOnlyList<string> Gems, IReadOnlyList<GuideItem> Items);
+public sealed record GuideStage(string Name, IReadOnlyList<int> Nodes, IReadOnlyList<string> Gems, IReadOnlyList<GuideItem> Items)
+{
+    /// <summary>Node id → weapon set, for the points the guide spends in one set only; empty when it doesn't say.</summary>
+    public IReadOnlyDictionary<int, int> WeaponSets { get; init; } = new Dictionary<int, int>();
+}
 
 public sealed record Guide(string Title, string? Source, IReadOnlyList<GuideStage> Stages, string Notes)
 {

@@ -8,7 +8,7 @@ using Poe2Assistant.Core.Settings;
 namespace Poe2Assistant.App;
 
 /// <summary>
-/// The aura switches: the master switch, read rate, low %, size, and one switch per mechanic by category with a
+/// The aura switches: the master switch, lock all, put every aura back, low %, size, and one switch per mechanic by category with a
 /// search box; mechanics nothing can see are listed last with why. Every change saves at once (<c>changed</c>).
 /// </summary>
 public partial class AurasWindow : Window
@@ -23,14 +23,16 @@ public partial class AurasWindow : Window
         Themes.Attach(this);
         (_s, _catalog, _changed) = (s, catalog, changed);
         MasterOn.IsChecked = s.AurasOn;
-        (Reads.Value, Low.Value, Size.Value) = (s.AuraReadsPerSecond, s.AuraLowPct, s.AuraScale);
+        LockAll.IsChecked = s.AurasLocked;
+        (Low.Value, Size.Value) = (s.AuraLowPct, s.AuraScale);
         ShowValues();
         Fill();
 
         // subscribed after filling, so only the player's changes save
         MasterOn.Click += (_, _) => { _s.AurasOn = MasterOn.IsChecked == true; _changed(); };
+        LockAll.Click += (_, _) => { _s.AurasLocked = LockAll.IsChecked == true; Fill(); _changed(); };
+        Dock.Click += (_, _) => { _s.AuraSpots.Clear(); _changed(); };
         // ponytail: saves on every slider step (a small JSON file); debounce if dragging ever feels slow
-        Reads.ValueChanged += (_, _) => { _s.AuraReadsPerSecond = (int)Math.Round(Reads.Value); ShowValues(); _changed(); };
         Low.ValueChanged += (_, _) => { _s.AuraLowPct = Math.Round(Low.Value); ShowValues(); _changed(); };
         Size.ValueChanged += (_, _) => { _s.AuraScale = Math.Round(Size.Value, 1); ShowValues(); _changed(); };
         Search.TextChanged += (_, _) => Fill();
@@ -38,7 +40,6 @@ public partial class AurasWindow : Window
 
     void ShowValues()
     {
-        ReadsText.Text = Reads.Value.ToString("0", CultureInfo.InvariantCulture) + "/s";
         LowText.Text = Low.Value.ToString("0", CultureInfo.InvariantCulture) + "%";
         SizeText.Text = Size.Value.ToString("0.0", CultureInfo.InvariantCulture) + "×";
     }
@@ -61,7 +62,27 @@ public partial class AurasWindow : Window
         }
     }
 
-    CheckBox Switch(Mechanic m)
+    /// <summary>A mechanic's row: its on/off switch and its own lock (greyed while every aura is locked).</summary>
+    StackPanel Switch(Mechanic m)
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(OnOff(m));
+        var locked = new CheckBox
+        {
+            Content = "Lock", IsChecked = _s.AurasLocked || _s.LockedAuras.Contains(m.Id), IsEnabled = !_s.AurasLocked,
+            Margin = new Thickness(12, 1, 0, 1), ToolTip = "Keep this aura where it is when moving auras (Alt+Shift+O)",
+        };
+        AutomationProperties.SetName(locked, $"Lock {m.Name}");
+        locked.Click += (_, _) =>
+        {
+            if (locked.IsChecked == true) _s.LockedAuras.Add(m.Id); else _s.LockedAuras.Remove(m.Id);
+            _changed();
+        };
+        row.Children.Add(locked);
+        return row;
+    }
+
+    CheckBox OnOff(Mechanic m)
     {
         var name = m.Source == AuraSource.Screen ? m.Name + " (not verified)" : m.Name;
         var box = new CheckBox { Content = name, IsChecked = _s.IsAuraOn(m), ToolTip = m.Summary, Margin = new Thickness(8, 1, 0, 1) };

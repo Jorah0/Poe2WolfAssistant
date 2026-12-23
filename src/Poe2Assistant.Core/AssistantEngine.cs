@@ -152,8 +152,11 @@ public sealed class AssistantEngine(
         Changed?.Invoke();
     }
 
-    /// <summary>Loads a PoB code. False when the character switched while the tree loaded: nothing was changed.</summary>
-    public async Task<bool> OnPobCodeAsync(string code, DateTimeOffset now, CancellationToken ct)
+    /// <summary>
+    /// Loads a PoB code. False when the character switched while the tree loaded: nothing was changed. <paramref name="review"/>
+    /// false: no local-AI review, for the saved build at app start (it may be a Windows login with the game closed).
+    /// </summary>
+    public async Task<bool> OnPobCodeAsync(string code, DateTimeOffset now, CancellationToken ct, bool review = true)
     {
         var b = PobCode.Decode(code); // throws before anything changes
         var gen = _generation;
@@ -190,7 +193,7 @@ public sealed class AssistantEngine(
             _board.Record(new Reading(Stat.Dps, b.PlayerStats[dps], Source.Pob, now));
 
         Changed?.Invoke();
-        TriggerLocal(AdviceKind.FullAnalysis, now);
+        if (review) TriggerLocal(AdviceKind.FullAnalysis, now);
         return true;
     }
 
@@ -207,28 +210,27 @@ public sealed class AssistantEngine(
     }
 
     /// <summary>
-    /// Stats read off the Character panel. An interval read (<paramref name="fromInterval"/>) is used only when at
-    /// least 3 stats including Life and a resistance were recognised (otherwise the panel is closed and the text is noise or a tooltip), and says so only when a
-    /// value changed. Returns whether the stats were used.
+    /// Stats read off the Character panel; the newest reading wins over PoB and GGG until the build changes. An
+    /// <paramref name="automatic"/> read (the player only opened the panel) holds back a number that suddenly jumps until
+    /// a second read agrees, and tells the player only when something changed.
     /// </summary>
-    public bool OnOcr(IReadOnlyList<(Stat Stat, double Value)> stats, DateTimeOffset now, bool fromInterval = false)
+    public bool OnOcr(IReadOnlyList<(Stat Stat, double Value)> stats, DateTimeOffset now, bool automatic = false)
     {
-        // Interval reads need the panel's shape: Life plus a resistance. Item tooltips (Armour/Evasion/Block/ES lines)
-        // never show both, so a hovered shield is not taken as the character's stats.
-        if (fromInterval && (stats.Count < 3 || !stats.Any(s => s.Stat == Stat.Life)
-            || !stats.Any(s => s.Stat is Stat.FireRes or Stat.ColdRes or Stat.LightningRes or Stat.ChaosRes))) return false;
+        var use = _panelCheck.Accept(stats, pressed: !automatic);
+        if (use.Count == 0) return false;
         var changed = false;
-        foreach (var (stat, value) in stats)
+        foreach (var (stat, value) in use)
         {
             changed |= !_ocrSeen.TryGetValue(stat, out var old) || old != value;
             _ocrSeen[stat] = value;
             _board.Record(new Reading(stat, value, Source.Ocr, now));
         }
-        if (!fromInterval || changed) AddNotice($"Read {stats.Count} stats from the Character panel");
+        if (!automatic || changed) AddNotice($"Read {use.Count} stats from the Character panel");
         Changed?.Invoke();
         return true;
     }
 
+    readonly PanelCheck _panelCheck = new();
     readonly Dictionary<Stat, double> _ocrSeen = [];
 
     /// <summary>Interval-scan history for this character (set by the app); its trends go to the AI.</summary>
@@ -259,12 +261,12 @@ public sealed class AssistantEngine(
     }
 
     /// <summary>Ties a guide to this character (null clears it). A stage name pins the stage; null picks it by progress.</summary>
-    public void SetGuide(Guide? guide, string? pinnedStage, DateTimeOffset now)
+    public void SetGuide(Guide? guide, string? pinnedStage, DateTimeOffset now, bool review = true)
     {
         _guide = guide;
         _guideStagePin = pinnedStage;
         Changed?.Invoke();
-        if (guide is not null) TriggerLocal(AdviceKind.FullAnalysis, now);
+        if (review && guide is not null) TriggerLocal(AdviceKind.FullAnalysis, now);
     }
 
     public Guide? Guide => _guide;
@@ -273,8 +275,31 @@ public sealed class AssistantEngine(
     public string? GuideStage => Progress?.Stage;
 
     /// <summary>The build against the guide's stage (path, off-guide nodes, progress), or null without a guide, build or tree.</summary>
-    public GuideProgress? Progress => _guide is not null && _build is not null && _tree is not null
-        ? GuideCompare.Compare(_build, _guide, _tree, _guideStagePin) : null;
+    public GuideProgress? Progress
+    {
+        get
+        {
+            // asked several times a second (auras, overlay): compared again only when one of its inputs changed
+            var key = ((object?)_build, (object?)_guide, (object?)_tree, _guideStagePin);
+            if (!_progressKey.Equals(key))
+                (_progress, _progressKey) = (_guide is not null && _build is not null && _tree is not null
+                    ? GuideCompare.Compare(_build, _guide, _tree, _guideStagePin) : null, key);
+            return _progress;
+        }
+    }
+    GuideProgress? _progress;
+    (object? Build, object? Guide, object? Tree, string? Pin) _progressKey;
+
+    /// <summary>The weapon sets' lines for the current build and guide path; kept until either changes.</summary>
+    IReadOnlyList<TrackLine> TrackLines(GuideProgress? p)
+    {
+        if (_build is null || _tree is null) return [];
+        if (!ReferenceEquals(_linesFor.Build, _build) || !ReferenceEquals(_linesFor.Tree, _tree) || !ReferenceEquals(_linesFor.Progress, p))
+            (_lines, _linesFor) = (TreePlan.Lines(_tree, _build.AllocatedNodes, _build.WeaponSets, p?.Path ?? [], p?.WeaponSets ?? new Dictionary<int, int>()), (_build, _tree, p));
+        return _lines;
+    }
+    IReadOnlyList<TrackLine> _lines = [];
+    (object? Build, object? Tree, object? Progress) _linesFor;
 
     TalentTracker? Tracker(GuideProgress? p)
     {
@@ -284,9 +309,18 @@ public sealed class AssistantEngine(
         TrackerNode? ai = pick is { NodeId: { } pid }
             ? _tree?.Nodes.GetValueOrDefault(pid) is { } node ? new(node.Name, node.Kind, Id: pid) : new(PickName(pick.Text), NodeKind.Small, Id: pid)
             : null;
-        if (p is not { Stage: { } stage }) return ai is null ? null : new(null, 0, 0, [], ai, pick!.Tier);
+        var sets = _build?.WeaponSets ?? new Dictionary<int, int>();
+        if (p is not { Stage: { } stage })
+            return ai is null && sets.Count == 0 ? null : new(null, 0, 0, [], ai, pick?.Tier) { TakenSets = sets, Lines = TrackLines(null) };
+        TrackerNode Named(int id, int set = 0) => _tree?.Nodes.GetValueOrDefault(id) is { } n ? new(n.Name, n.Kind, Id: id, Set: set) : new($"#{id}", NodeKind.Small, Id: id, Set: set);
         return new(stage, p.Taken, p.Total, p.NextNodes.Select((n, i) => new TrackerNode(n.Name, n.Kind,
-            n.Kind is NodeKind.Notable or NodeKind.Keystone ? null : Toward(p.Path, i), n.Id)).ToList(), ai, pick?.Tier);
+            n.Kind is NodeKind.Notable or NodeKind.Keystone ? null : Toward(p.Path, i), n.Id, p.WeaponSets.GetValueOrDefault(n.Id))).ToList(), ai, pick?.Tier)
+        {
+            Remove = p.Remove.Select(id => Named(id)).ToList(),
+            Changes = p.SetChanges.Select(c => Named(c.Key, c.Value)).ToList(),
+            TakenSets = sets,
+            Lines = TrackLines(p),
+        };
     }
 
     /// <summary>What the log and the build say, for the auras (<see cref="Auras.AuraEngine"/>).</summary>
@@ -531,7 +565,7 @@ public sealed class AssistantEngine(
         var time = now - session.Start;
         var who = CharacterDetected && !string.IsNullOrWhiteSpace(characterName) ? $"{characterName} (detected) · " : "";
         var header = who + $"Lv {(level is { } l ? Math.Round(l).ToString(CultureInfo.InvariantCulture) : "—")}{(cls.Length > 0 ? " " + cls : "")}"
-                     + $" · {session.Zone ?? "—"} · {(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00} · deaths {session.Deaths.Count}";
+                     + $" · {session.Zone ?? "—"} · {(int)time.TotalHours}:{time.Minutes:00} · deaths {session.Deaths.Count}";
 
         var warnings = new List<string>();
         if (LogWarning is not null) warnings.Add(LogWarning);
@@ -557,7 +591,8 @@ public sealed class AssistantEngine(
 
     static readonly Stat[] Shown =
         [Stat.Life, Stat.EnergyShield, Stat.Mana, Stat.Spirit, Stat.FireRes, Stat.ColdRes, Stat.LightningRes, Stat.ChaosRes,
-         Stat.Armour, Stat.Evasion, Stat.Block, Stat.Dps];
+         Stat.Armour, Stat.Evasion, Stat.Block, Stat.Dps,
+         Stat.Strength, Stat.Dexterity, Stat.Intelligence, Stat.PhysReduction, Stat.EvadeChance];
 
     IReadOnlyList<StatLine> StatLines(DateTimeOffset now) => Shown.Select(s => _board.Get(s) is { } r
         ? new StatLine(Label(s), Format(s, r.Value), $"{Tag(r.Source)} {Age(now - r.At)}")
@@ -566,7 +601,8 @@ public sealed class AssistantEngine(
     static string Label(Stat s) => s switch
     {
         Stat.EnergyShield => "ES", Stat.FireRes => "Fire", Stat.ColdRes => "Cold", Stat.LightningRes => "Light",
-        Stat.ChaosRes => "Chaos", Stat.Evasion => "Eva", Stat.Dps => "DPS", _ => s.ToString(),
+        Stat.ChaosRes => "Chaos", Stat.Evasion => "Eva", Stat.Dps => "DPS",
+        Stat.Strength => "Str", Stat.Dexterity => "Dex", Stat.Intelligence => "Int", Stat.PhysReduction => "Phys red", Stat.EvadeChance => "Evade", _ => s.ToString(),
     };
 
     static string Tag(Source s) => s switch { Source.Pob => "PoB", Source.Ocr => "OCR", Source.Api => "API", _ => "Log" };
@@ -576,7 +612,7 @@ public sealed class AssistantEngine(
         Stat.FireRes or Stat.ColdRes or Stat.LightningRes =>
             Math.Round(v).ToString(CultureInfo.InvariantCulture) + (v < RulesEngine.ElementalCap ? "!" : ""),
         Stat.ChaosRes => Math.Round(v).ToString(CultureInfo.InvariantCulture),
-        Stat.Block => Math.Round(v).ToString(CultureInfo.InvariantCulture) + "%",
+        Stat.Block or Stat.PhysReduction or Stat.EvadeChance => Math.Round(v).ToString(CultureInfo.InvariantCulture) + "%",
         Stat.Armour or Stat.Evasion or Stat.Dps when Math.Abs(v) >= 1000 => (v / 1000).ToString("0.#", CultureInfo.InvariantCulture) + "k",
         _ => Math.Round(v).ToString("#,0", CultureInfo.InvariantCulture),
     };

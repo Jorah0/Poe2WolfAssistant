@@ -63,14 +63,16 @@ public sealed class AuraCatalogTests : IDisposable
     }
 
     [Fact]
-    public void Load_OldSettings_AddsAuraDefaults()
+    public void Load_OldSettings_AddsAuraDefaults_AndIgnoresTheRemovedReadRate()
     {
-        File.WriteAllText(PathOf, """{"OllamaModel":"x","Hotkeys":{"Hide":"Ctrl+H"}}""");
+        File.WriteAllText(PathOf, """{"OllamaModel":"x","AuraReadsPerSecond":4,"AuraSpots":null,"Hotkeys":{"Hide":"Ctrl+H"}}""");
         var s = AppSettings.Load(PathOf);
         Assert.True(s.AurasOn);
         Assert.Equal("Alt+Shift+W", s.Hotkeys["Auras"]);
         Assert.Equal("Ctrl+H", s.Hotkeys["Hide"]);
-        Assert.Equal(4, s.AuraReadsPerSecond);
+        Assert.Empty(s.AuraSpots);
+        Assert.False(s.AurasLocked);
+        Assert.Empty(s.LockedAuras);
         Assert.Equal(ScreenLayout.Default4K, s.AuraLayout);
         Assert.Empty(s.AuraOverrides);
     }

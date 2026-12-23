@@ -12,12 +12,14 @@ public sealed record SessionFacts(string? Zone, DateTimeOffset? ZoneSince, int D
 /// </summary>
 public sealed record BuildFacts(IReadOnlyDictionary<string, double> ResistGaps, int UnspentPoints, string? NextStep, string? NextTalent);
 
+/// <summary>The boss bar as read from the screen (<see cref="Screen.HudReader"/>): percent left, percent lost per second, time left at that rate.</summary>
+public sealed record FightReading(double Percent, double PctPerSec, double? SecondsLeft, TimeSpan Elapsed, bool Active);
+
 /// <summary>
-/// One screen reading, taken <paramref name="At"/>. Percentages 0..100, flasks 0..1 per slot (null: unread).
-/// <paramref name="Buffs"/>: key = mechanic id, value = remaining fraction 0..1, null when shown without a duration bar.
+/// One reading of the play HUD, taken <paramref name="At"/>. Percentages 0..100, <paramref name="Flask"/> (the life
+/// flask) 0..1; null: not read.
 /// </summary>
-public sealed record ScreenFacts(DateTimeOffset At, double? LifePct, double? ManaPct, double? EsPct, IReadOnlyList<double?> Flasks,
-    IReadOnlyDictionary<string, double?> Buffs, FightReading? Boss);
+public sealed record ScreenFacts(DateTimeOffset At, double? LifePct, double? ManaPct, double? EsPct, double? Flask, FightReading? Boss);
 
 /// <summary>Everything one <see cref="AuraEngine.Evaluate"/> call looks at. <paramref name="Screen"/> null: no screen read.</summary>
 public sealed record AuraInputs(DateTimeOffset Now, SessionFacts Session, BuildFacts Build, ScreenFacts? Screen, double LowPct);

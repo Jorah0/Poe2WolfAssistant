@@ -23,17 +23,17 @@ public static partial class MaxrollPlanner
             var d = doc.RootElement;
             var items = d.TryGetProperty("items", out var it) ? it : default;
 
-            var stages = d.GetProperty("profiles").EnumerateArray().Select(p => new GuideStage(
-                Str(p, "name") ?? "Stage",
-                Nodes(Active(p, "passives")),
-                Gems(p),
-                Gear(Active(p, "equipment"), items))).ToList();
+            var stages = d.GetProperty("profiles").EnumerateArray().Select(p =>
+            {
+                var (nodes, sets) = Nodes(Active(p, "passives"));
+                return new GuideStage(Str(p, "name") ?? "Stage", nodes, Gems(p), Gear(Active(p, "equipment"), items)) { WeaponSets = sets };
+            }).ToList();
 
             var notes = new List<string>();
             CollectText(d, notes);
             return new Guide(Str(outer.RootElement, "name") ?? "Maxroll guide", source, stages, string.Join(" ", notes)); // Lexical splits sentences into spans
         }
-        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException)
+        catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
             throw new GuideException("That Maxroll planner couldn't be read: " + e.Message, e);
         }
@@ -47,17 +47,22 @@ public static partial class MaxrollPlanner
         return vs[Math.Clamp(i, 0, vs.GetArrayLength() - 1)];
     }
 
-    static List<int> Nodes(JsonElement variant)
+    static (List<int> Order, Dictionary<int, int> Sets) Nodes(JsonElement variant)
     {
         var order = new List<int>();
-        if (variant.ValueKind != JsonValueKind.Object || !variant.TryGetProperty("history", out var h)) return order;
+        var sets = new Dictionary<int, int>();
+        if (variant.ValueKind != JsonValueKind.Object || !variant.TryGetProperty("history", out var h)) return (order, sets);
         foreach (var step in h.EnumerateArray())
         {
             if (step.ValueKind == JsonValueKind.Number) Add(step.GetInt32());
-            else if (step.TryGetProperty("remove", out var rm)) foreach (var r in rm.EnumerateArray()) order.Remove(r.GetInt32());
-            else if (step.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number) Add(id.GetInt32());
+            else if (step.TryGetProperty("remove", out var rm)) foreach (var r in rm.EnumerateArray()) { order.Remove(r.GetInt32()); sets.Remove(r.GetInt32()); }
+            else if (step.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number)
+            {
+                Add(id.GetInt32());
+                if (step.TryGetProperty("set", out var k) && k.ValueKind == JsonValueKind.Number && k.GetInt32() is > 0 and var set) sets[id.GetInt32()] = set;
+            }
         }
-        return order;
+        return (order, sets);
         void Add(int n) { if (!order.Contains(n)) order.Add(n); }
     }
 

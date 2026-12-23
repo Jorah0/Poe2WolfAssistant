@@ -48,9 +48,7 @@ public sealed class UpdateAgent(IAgentModel? model, IReadOnlyList<AgentTool> too
                 if (text.StartsWith("NO_IMPACT", StringComparison.Ordinal)) return null;
                 if (text.Length > 0)
                 {
-                    var lines = text.Split('\n', 2);
-                    var headline = lines[0].Trim().Trim('#', '*', ' ');
-                    var body = lines.Length > 1 ? lines[1].Trim() : "";
+                    var (headline, body) = SplitNote(text);
                     // ponytail: a small model can reword a patch line backwards; the link lets the player check the source
                     if (t.Link is { } link) body = (body + "\nPatch notes: " + link).TrimStart('\n');
                     note = new AgentNote(t.Kind, headline.Length > 140 ? headline[..140] + "…" : headline, body, now);
@@ -82,6 +80,30 @@ public sealed class UpdateAgent(IAgentModel? model, IReadOnlyList<AgentTool> too
         TriggerKind.Guide => "The author of the build guide the player follows changed it. Explain the change and what the player should do.",
         _ => "The player's character just changed. Give the next steps for this build.",
     }) + "\n\n" + t.Facts + (buildState?.Invoke() is { Length: > 0 } b ? "\n\nTHE PLAYER'S BUILD\n" + b : "");
+
+    /// <summary>
+    /// The model's answer as headline and body: the first line with something left once markdown marks and a
+    /// "Headline:" label are dropped is the headline, the rest the body.
+    /// </summary>
+    public static (string Headline, string Body) SplitNote(string text)
+    {
+        var rest = text.Trim();
+        while (rest.Length > 0)
+        {
+            var lines = rest.Split('\n', 2);
+            var headline = CleanHeadline(lines[0]);
+            rest = lines.Length > 1 ? lines[1].Trim() : "";
+            if (headline.Length > 0) return (headline, rest);
+        }
+        return ("", "");
+    }
+
+    static string CleanHeadline(string line)
+    {
+        var h = line.Trim().Trim('#', '*', ' ');
+        if (h.StartsWith("Headline:", StringComparison.OrdinalIgnoreCase)) h = h["Headline:".Length..].Trim().Trim('#', '*', ' ');
+        return h;
+    }
 }
 
 /// <summary>%LOCALAPPDATA%\Poe2Assistant\agent-state.json: what was already seen, today's cloud tokens, the last notes.</summary>

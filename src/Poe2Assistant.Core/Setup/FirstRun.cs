@@ -69,6 +69,17 @@ public static class OllamaSetup
         catch (Exception e) when (e is HttpRequestException or JsonException or TaskCanceledException && !ct.IsCancellationRequested) { return null; }
     }
 
+    /// <summary>The model trained for this app (training/refresh.py imports it into Ollama).</summary>
+    public const string Coach = "poe2-coach";
+    const string OldInGameDefault = "llama3.2";
+
+    /// <summary>
+    /// <see cref="Coach"/> when the in-game model is still the old default, the coach is installed and this was never
+    /// done before (<paramref name="offered"/>), else null: a model the player chose, llama3.2 included, stays.
+    /// </summary>
+    public static string? PreferCoach(string inGameModel, IReadOnlyList<string> installed, bool offered) =>
+        !offered && inGameModel.Trim() == OldInGameDefault && Has(installed, Coach) ? Coach : null;
+
     public static bool Has(IReadOnlyList<string> installed, string model) =>
         installed.Any(m => m.Equals(model, StringComparison.OrdinalIgnoreCase) || m.Equals(model + ":latest", StringComparison.OrdinalIgnoreCase));
 

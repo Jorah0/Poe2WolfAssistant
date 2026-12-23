@@ -2,7 +2,8 @@ namespace Poe2Assistant.Core.Stats;
 
 public enum Source { Log, Pob, Api, Ocr }
 
-public enum Stat { Level, Life, EnergyShield, Mana, Spirit, FireRes, ColdRes, LightningRes, ChaosRes, Armour, Evasion, Block, Dps }
+public enum Stat { Level, Life, EnergyShield, Mana, Spirit, FireRes, ColdRes, LightningRes, ChaosRes, Armour, Evasion, Block, Dps,
+    Strength, Dexterity, Intelligence, PhysReduction, EvadeChance }
 
 public sealed record Reading(Stat Stat, double Value, Source Source, DateTimeOffset At);
 
@@ -20,6 +21,8 @@ public sealed class StatBoard
         ["Life"] = Stat.Life, ["EnergyShield"] = Stat.EnergyShield, ["Mana"] = Stat.Mana, ["Spirit"] = Stat.Spirit,
         ["FireResist"] = Stat.FireRes, ["ColdResist"] = Stat.ColdRes, ["LightningResist"] = Stat.LightningRes,
         ["ChaosResist"] = Stat.ChaosRes, ["Armour"] = Stat.Armour, ["Evasion"] = Stat.Evasion,
+        ["Str"] = Stat.Strength, ["Dex"] = Stat.Dexterity, ["Int"] = Stat.Intelligence,
+        ["PhysicalDamageReduction"] = Stat.PhysReduction, ["EvadeChance"] = Stat.EvadeChance,
         ["EffectiveBlockChance"] = Stat.Block, ["FullDPS"] = Stat.Dps, ["CombinedDPS"] = Stat.Dps, ["TotalDPS"] = Stat.Dps,
     };
 
@@ -65,6 +68,7 @@ public sealed class StatBoard
     }
 
     static bool Differs(Stat s, double a, double b) => s is Stat.FireRes or Stat.ColdRes or Stat.LightningRes or Stat.ChaosRes
+            or Stat.Block or Stat.PhysReduction or Stat.EvadeChance
         ? Math.Abs(a - b) > 2
         : Math.Abs(a - b) > 0.05 * Math.Max(Math.Abs(a), Math.Abs(b));
 

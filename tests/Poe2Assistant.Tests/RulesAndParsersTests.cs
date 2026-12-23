@@ -138,34 +138,6 @@ public class SessionTrackerTests
     }
 }
 
-public class OcrStatParserTests
-{
-    [Fact]
-    public void Parses_character_panel_fixture()
-    {
-        var stats = OcrStatParser.Parse(TestCodes.Fixture("ocr-character-panel.txt")).ToDictionary(x => x.Stat, x => x.Value);
-        Assert.Equal(1480, stats[Stat.Life]);
-        Assert.Equal(620, stats[Stat.EnergyShield]);
-        Assert.Equal(410, stats[Stat.Mana]);
-        Assert.Equal(100, stats[Stat.Spirit]);
-        Assert.Equal(1200, stats[Stat.Armour]);
-        Assert.Equal(4100, stats[Stat.Evasion]);
-        Assert.Equal(75, stats[Stat.FireRes]);
-        Assert.Equal(68, stats[Stat.ColdRes]);
-        Assert.Equal(-12, stats[Stat.ChaosRes]);
-    }
-
-    [Fact]
-    public void Too_few_stats_means_no_panel() => Assert.Empty(OcrStatParser.Parse("Inventory\nLife 1,480\nStash"));
-
-    [Fact]
-    public void Region_converts_fractions_to_window_pixels()
-    {
-        Assert.Equal((0, 151, 1267, 1858), OcrRegion.Default4K.ToPixels(0, 0, 3840, 2160));
-        Assert.Equal((100, 251, 845, 1238), OcrRegion.Default4K.ToPixels(100, 150, 2560, 1440));
-    }
-}
-
 public class ItemTextTests
 {
     [Fact]

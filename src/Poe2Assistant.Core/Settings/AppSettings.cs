@@ -48,14 +48,26 @@ public sealed class AppSettings
     public bool OpenPlannerWhenGameCloses { get; set; } = true;
     /// <summary>The local model used while playing; blank = <see cref="OllamaModel"/> with the lighter settings.</summary>
     public string InGameOllamaModel { get; set; } = "llama3.2";
+    /// <summary>The in-game model was switched to PoE2 Coach once; never again, so a model chosen later stays.</summary>
+    public bool CoachOffered { get; set; }
     public string? GggClientId { get; set; }
     public string? Contact { get; set; }
     public double OverlayLeft { get; set; } = 8;
     public double OverlayTop { get; set; } = 8;
     public double OverlayOpacity { get; set; } = 0.82;
+    /// <summary>The overlay panel's size, on top of following the game window's height (mouse wheel in move mode).</summary>
+    public double OverlayScale { get; set; } = 1.0;
     /// <summary>Show the overlay only while the PoE2 window exists.</summary>
     public bool OverlayOnlyWithGame { get; set; } = true;
-    public OcrRegion Ocr { get; set; } = OcrRegion.Default4K;
+    /// <summary>Read areas the player moved ("Adjust tracking areas"; key: <see cref="Auras.TrackAreas"/> id); missing = the measured place.</summary>
+    public Dictionary<string, OcrRegion> TrackAreas { get; set; } = [];
+    /// <summary>
+    /// While PoE2 runs, a press of one of <see cref="GameKeys"/> reads the screen once (GGG: one read per key press).
+    /// Off: only the app's own hotkeys do.
+    /// </summary>
+    public bool ReadOnGameKeys { get; set; } = true;
+    /// <summary>The player's in-game keys per kind of read, as typed in Settings.</summary>
+    public Dictionary<Auras.Screen.ReadKind, string> GameKeys { get; set; } = Auras.Screen.GameKeys.Defaults;
     /// <summary>
     /// Data scan (GGG API, a history entry) every this many minutes; 0 = off. Never the screen or the clipboard: GGG's
     /// developer policy allows those reads only once per manual key press.
@@ -87,11 +99,6 @@ public sealed class AppSettings
 
     /// <summary>Party members' PoB codes for the DPS meter's party table.</summary>
     public List<Dps.PartyMember> Party { get; set; } = [];
-    /// <summary>Where the boss health bar is, as fractions of the game window (top-centre strip).</summary>
-    // ponytail: guessed for 3840x2160 at default UI scale; confirm against a real screenshot.
-    public OcrRegion BossBarRegion { get; set; } = new(0.30, 0.005, 0.40, 0.06);
-    /// <summary>What counts as boss-health red for the DPS meter (tune with a real screenshot).</summary>
-    public Dps.BarColour BossBarColour { get; set; } = Dps.BarColour.Default;
 
     /// <summary>A dollar amount typed in Settings: digits and one '.', empty = none. A comma is refused, so "1,50" can't become $150.</summary>
     public static bool TryParseUsd(string text, out decimal? value)
@@ -120,17 +127,20 @@ public sealed class AppSettings
     public bool AurasOn { get; set; } = true;
     /// <summary>Per-aura switches the player changed (key: mechanic id); missing = the mechanic's default.</summary>
     public Dictionary<string, bool> AuraOverrides { get; set; } = [];
-    /// <summary>Screen reads a second for the screen auras (1–10).</summary>
-    public int AuraReadsPerSecond { get; set; } = 4;
     /// <summary>Life, mana and ES auras show below this percentage.</summary>
     public double AuraLowPct { get; set; } = 35;
     public double AuraScale { get; set; } = 1.0;
     /// <summary>Centre of the aura group as fractions of the game window (default: above the character).</summary>
     public double AuraX { get; set; } = 0.5;
     public double AuraY { get; set; } = 0.38;
+    /// <summary>Auras dragged out of the group (key: mechanic id); missing = in the group.</summary>
+    public Dictionary<string, Auras.AuraSpot> AuraSpots { get; set; } = [];
+    /// <summary>Lock all: move mode (hotkey "ToggleInteractive") then moves only the panel, never an aura.</summary>
+    public bool AurasLocked { get; set; }
+    /// <summary>Auras the player locked one by one: they stay where they are in move mode.</summary>
+    public HashSet<string> LockedAuras { get; set; } = [];
     /// <summary>Off: our windows are hidden from screen capture, so the screen readers never see our own drawings.</summary>
     public bool OverlayInRecordings { get; set; }
-    public Auras.ScreenLayout AuraLayout { get; set; } = Auras.ScreenLayout.Default4K;
     /// <summary>
     /// At the start of play, ask for reference screenshots (hotkey "Reference"). Only asks: each press takes one shot,
     /// never a timer (GGG policy). Saved locally; may include chat.
@@ -152,6 +162,8 @@ public sealed class AppSettings
         {
             var s = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json) ?? new AppSettings();
             foreach (var (k, v) in new AppSettings().Hotkeys) s.Hotkeys.TryAdd(k, v); // new hotkeys added in later versions
+            s.AuraSpots ??= []; // a hand-edited "null"
+            s.LockedAuras ??= [];
             return s;
         }
         catch (JsonException)

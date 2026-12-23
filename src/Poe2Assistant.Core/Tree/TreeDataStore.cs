@@ -26,12 +26,12 @@ public sealed class TreeDataStore(HttpClient http, string cacheDir)
             if (File.Exists(file) && File.Exists(etagFile) && EntityTagHeaderValue.TryParse(File.ReadAllText(etagFile), out var tag))
                 req.Headers.IfNoneMatch.Add(tag);
             using var resp = await http.SendAsync(req, ct);
-            if (resp.StatusCode == HttpStatusCode.NotFound) return Fallback(treeVersion);
+            if (resp.StatusCode == HttpStatusCode.NotFound) return await Fallback(treeVersion);
             if (resp.IsSuccessStatusCode)
             {
                 var tmp = file + ".tmp";
                 await File.WriteAllBytesAsync(tmp, await resp.Content.ReadAsByteArrayAsync(ct), ct);
-                using (var check = File.OpenRead(tmp)) PassiveTree.Load(check); // never cache a broken download
+                await Load(tmp); // never cache a broken download
                 File.Move(tmp, file, overwrite: true);
                 if (resp.Headers.ETag is { } etag) File.WriteAllText(etagFile, etag.ToString());
                 else File.Delete(etagFile);
@@ -41,10 +41,10 @@ public sealed class TreeDataStore(HttpClient http, string cacheDir)
         catch (HttpRequestException) { }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested) { } // timeout
 
-        return File.Exists(file) ? (Load(file), null) : Fallback(treeVersion);
+        return File.Exists(file) ? (await Load(file), null) : await Fallback(treeVersion);
     }
 
-    (PassiveTree, string?) Fallback(string wanted)
+    async Task<(PassiveTree, string?)> Fallback(string wanted)
     {
         var best = Directory.EnumerateFiles(cacheDir, "*.json")
             .Select(Path.GetFileNameWithoutExtension)
@@ -52,8 +52,9 @@ public sealed class TreeDataStore(HttpClient http, string cacheDir)
             .OrderByDescending(v => int.Parse(v!.Split('_')[0])).ThenByDescending(v => int.Parse(v!.Split('_')[1]))
             .FirstOrDefault()
             ?? throw new InvalidOperationException($"Passive tree data {wanted} is not available and nothing is cached.");
-        return (Load(Path.Combine(cacheDir, best + ".json")), $"tree data {wanted} not found, using {best}");
+        return (await Load(Path.Combine(cacheDir, best + ".json")), $"tree data {wanted} not found, using {best}");
     }
 
-    static PassiveTree Load(string file) { using var f = File.OpenRead(file); return PassiveTree.Load(f); }
+    // off the caller's (UI) thread: parsing the 2.4 MB file takes 0.1 to 0.4 s
+    static Task<PassiveTree> Load(string file) => Task.Run(() => { using var f = File.OpenRead(file); return PassiveTree.Load(f); });
 }
